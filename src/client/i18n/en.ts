@@ -16,11 +16,6 @@ export const en = {
   },
 
   header: {
-    pause: 'Pause',
-    resume: 'Resume',
-    pauseHint: 'Pause live updates: changes on disk are counted but the page stays as it is',
-    resumeHint: (n: number) =>
-      `Resume live updates${n > 0 ? ` and take in ${n} changed folder${n > 1 ? 's' : ''}` : ''}`,
     project: 'project',
     changeFolder: 'change folder',
   },
@@ -233,6 +228,11 @@ export const en = {
       lastActive: 'Last active',
     },
     temporary: 'temporary',
+    pause: 'Pause',
+    resume: 'Resume',
+    pauseHint: 'Pause live updates: changes on disk are counted but the page stays as it is',
+    resumeHint: (n: number) =>
+      `Resume live updates${n > 0 ? ` and take in ${n} changed folder${n > 1 ? 's' : ''}` : ''}`,
     update: 'Update',
     upToDate: 'Up to date',
     upToDateHint: 'Nothing has changed on disk since this was read.',

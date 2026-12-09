@@ -8,6 +8,7 @@ import { useLiveRows } from '../live'
 import { useProjects } from '../queries'
 import type { Watch } from '../watch'
 import { ProjectsDiagram } from './ProjectsDiagram'
+import { PauseButton } from './PauseButton'
 import { UpdateButton } from './UpdateButton'
 import { BackLink, Badge, Eyebrow, Failed, Link, Loading, Mono, Muted, Panel, Rise } from './ui'
 
@@ -157,6 +158,7 @@ export const ProjectsView = ({ home, watch }: { home: string; watch: Watch }) =>
               transient === 0 && 'ml-auto',
             )}
           />
+          <PauseButton watch={watch} />
           <UpdateButton watch={watch} />
         </div>
       </Rise>
@@ -166,7 +168,9 @@ export const ProjectsView = ({ home, watch }: { home: string; watch: Watch }) =>
           {/* A five-column table has nowhere to go on a phone, so below `sm` every part of it is
               told to be a block: the head disappears and each row becomes the project, then its
               figures as labelled lines. Above `sm` it is a table again, and scrolls if it must. */}
-          <div className="sm:overflow-x-auto">
+          {/* Sideways only: `overflow-x: auto` alone turns vertical overflow into a second
+              scrollbar beside the page's own whenever a row is a pixel taller than it fits. */}
+          <div className="sm:overflow-x-auto sm:overflow-y-hidden">
             <table className="block w-full border-collapse sm:table">
               <thead className="hidden sm:table-header-group">
                 <tr className="border-b border-line-soft text-left text-faint">

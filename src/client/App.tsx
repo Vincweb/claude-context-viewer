@@ -24,7 +24,7 @@ export const App = () => {
 
   return (
     <div className="flex min-h-full flex-col">
-      <Header route={route} watch={watch} />
+      <Header route={route} />
       <main className="mx-auto w-full max-w-5xl flex-1 px-5 py-8">
         {view === 'welcome' && <Welcome />}
         {view === 'projects' && <ProjectsView home={route.home} watch={watch} />}

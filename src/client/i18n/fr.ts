@@ -13,12 +13,6 @@ export const fr: Strings = {
   },
 
   header: {
-    pause: 'Pause',
-    resume: 'Reprendre',
-    pauseHint:
-      'Mettre en pause les mises à jour : les changements sur le disque sont comptés, mais la page reste telle quelle',
-    resumeHint: (n: number) =>
-      `Reprendre les mises à jour${n > 0 ? ` et intégrer ${n} dossier${n > 1 ? 's' : ''} modifié${n > 1 ? 's' : ''}` : ''}`,
     project: 'projet',
     changeFolder: 'changer de dossier',
   },
@@ -236,6 +230,12 @@ export const fr: Strings = {
       lastActive: 'Dernière activité',
     },
     temporary: 'temporaire',
+    pause: 'Pause',
+    resume: 'Reprendre',
+    pauseHint:
+      'Mettre en pause les mises à jour : les changements sur le disque sont comptés, mais la page reste telle quelle',
+    resumeHint: (n: number) =>
+      `Reprendre les mises à jour${n > 0 ? ` et intégrer ${n} dossier${n > 1 ? 's' : ''} modifié${n > 1 ? 's' : ''}` : ''}`,
     update: 'Mettre à jour',
     upToDate: 'À jour',
     upToDateHint: 'Rien n’a changé sur le disque depuis la lecture.',
