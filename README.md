@@ -70,6 +70,25 @@ Options
 Set `CLAUDE_CONFIG_DIR` to change which Claude folder it offers first; any other folder can be
 picked in the page.
 
+## On the terminal
+
+The same findings, without the page, for a quick look, a script or a hook:
+
+| Command                                   | What it does                                                                                                                                                                                                                                                                                          |
+| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `claude-context-viewer doctor`            | A one-screen check-up: projects and sessions, what could be tidied, memory that does not add up, `MEMORY.md` files near their load cap, and what the skill and agent descriptions cost every session.                                                                                                 |
+| `claude-context-viewer cleanup`           | What the cleanup page finds, grouped by why. `--prompt` prints the prompt that tidies it, to paste into Claude Code.                                                                                                                                                                                  |
+| `claude-context-viewer memory [project]`  | What does not add up in a project's memory. With no project outside one, or with `--all`, a count for every project. `--prompt` prints the fix prompt.                                                                                                                                                |
+| `claude-context-viewer audit [project]`   | Asks Claude to audit the memory for contradictions, stale facts, duplicates and memories that no longer serve, in a terminal session you drive. `--run` prints a report instead, from a `claude -p` run given only tools that read (files, search, git history). `--open` opens it in the Claude app. |
+| `claude-context-viewer fix [project]`     | The memory fix prompt, run the same way. A long one (a folder with a hundred problems makes a 40 000-character prompt) goes through the terminal, where a link to the app cannot carry it.                                                                                                            |
+| `claude-context-viewer context [session]` | The weight of each layer a session loaded, grouped as in the page. The newest session of the current project by default.                                                                                                                                                                              |
+| `claude-context-viewer why <file>`        | Whether a `CLAUDE.md`, a rule or a memory file is loaded, when, and for which projects.                                                                                                                                                                                                               |
+
+A project is a directory (the current one by default, or any folder inside it), a folder name under
+`projects/`, or a project's name. `--json` gives machine-readable output, `--home` picks another
+Claude folder, `--lang fr` writes the prompts in French. `doctor`, `cleanup`, `memory` and `why`
+exit 1 when they find something and 0 when they do not, so they fit a hook or a scheduled check.
+
 ## What it shows
 
 **Home.** A picker, and three short explainers with diagrams: how the system prompt is assembled
@@ -85,7 +104,16 @@ memory of the checkout it came from, and that is the only record of which, since
 cannot say. A group is as recent as the most recent thing in it, so work in a worktree floats its
 checkout up. The throwaway folders a headless run leaves behind sit behind a checkbox. And _last
 active_ is read from the last record in the transcript rather than the file's date, which gets
-touched by a session resumed without a word said.
+touched by a session resumed without a word said. A folder whose directory or worktree no longer
+exists says so, and a folder holding only memory, with no transcript to name its directory, has
+that directory found on disk from its encoded name.
+
+**Cleanup.** What in the Claude folder is probably no longer needed: folders with neither session
+nor memory, worktrees deleted from disk, worktrees idle for two weeks that git says would lose
+nothing (no change, no untracked file, no commit missing from a remote), the memory of a repository
+that moved, and memory folders that duplicate another. Each comes with a box to leave it out, and
+the result is a prompt that moves what is chosen to the trash. Projects whose memory does not add
+up are listed at the top, each linking to its memory tab.
 
 **Instructions.** Every file that _can_ put instructions into a session here, next to whether it
 ever did: the machine-wide `~/.claude/CLAUDE.md`, an organisation's managed settings, the
@@ -103,7 +131,16 @@ disagrees with the filename, no `description:`, a `type:` at the root instead of
 no type, or one outside the four the instructions ask for. Style is deliberately left alone:
 measured against a real folder of 77 memories, checking for the `**Why:**` and `**How to apply:**`
 lines flagged more than half of them, which buries the faults that matter. A **Fix these** button
-writes the repair up as a prompt to paste into Claude Code. This page never writes.
+writes the repair up as a prompt. Those checks are about shape; a **contradiction audit** prompt
+asks Claude for the rest: memories that contradict each other, facts the code has since proved
+wrong, duplicates. Each memory also says which session wrote it, and from which worktree, even one
+since deleted. Every prompt can be copied, or opened straight in a new Claude Code session of the
+desktop app, which asks to confirm the folder and sends nothing on its own. This page never writes.
+
+**Skills & agents.** The skills, sub-agents, commands and output styles a session in this
+directory can be offered, from the user folder, the repository's `.claude/` and installed plugins,
+plus any sub-agent memory. Each is weighed by its description, the part that sits in context from
+the start.
 
 **Other files.** What the tabs above skip. A session that spawned sub-agents keeps their transcripts
 in a subdirectory of its own; a tool result too large to sit inline is spilled to a file beside it;
@@ -118,6 +155,8 @@ text. Startup context and what accumulated while working are counted separately.
 compacted opens on what is in context now — the stack injected again after the last compaction, its
 summary and whatever was added since — and can be switched to everything it loaded from the start.
 The size of the context before and after that compaction is shown too, as the API measured it.
+Recent Claude Code versions also record each request's shape; when they did, the exact system
+blocks and tool list of the last request are shown, with its model and effort.
 
 ## Where the data comes from
 
@@ -129,6 +168,10 @@ deltas — names added, names removed — and are summed back into what the sess
 counts and the earlier records kept in context. Beside the transcripts sit
 `memory/` and, for a session that needed them, a subdirectory of its own holding
 `subagents/agent-*.jsonl`, `tool-results/`, `workflows/` and any artifact it published.
+The `api-request-shape` and `api-request` records, when present, are what was sent. Skills,
+agents, commands and output styles come from `~/.claude/`, the repository's `.claude/` and the
+plugins listed in `~/.claude/plugins/installed_plugins.json`. Cleanup asks git, read-only and
+without taking its locks, whether a worktree holds anything a removal would lose.
 
 The page follows the folder while it is open: the server watches it and names the project folders
 that changed, and only the matching data is read again. Nothing is polled, so an idle folder costs

@@ -1,4 +1,5 @@
 import type { FixContext } from '../fixPrompt'
+import type { CleanupFinding } from '../../shared/types'
 import type { DeleteContext } from '../deletePrompt'
 import type { Strings } from './en'
 
@@ -6,6 +7,7 @@ export const fr: Strings = {
   locale: 'fr-FR',
 
   titles: {
+    cleanup: 'Ménage — claude-context',
     welcome: 'claude-context — chaque couche qu’une session charge',
     projects: 'Projets — claude-context',
     project: 'Projet — claude-context',
@@ -14,6 +16,7 @@ export const fr: Strings = {
 
   header: {
     project: 'projet',
+    cleanup: 'ménage',
     changeFolder: 'changer de dossier',
   },
 
@@ -236,6 +239,9 @@ export const fr: Strings = {
       'Mettre en pause les mises à jour : les changements sur le disque sont comptés, mais la page reste telle quelle',
     resumeHint: (n: number) =>
       `Reprendre les mises à jour${n > 0 ? ` et intégrer ${n} dossier${n > 1 ? 's' : ''} modifié${n > 1 ? 's' : ''}` : ''}`,
+    memoryOnly: 'mémoire seule',
+    inferredPath:
+      'Aucune session ne donne ce chemin : il a été retrouvé sur le disque à partir du nom du dossier.',
     worktreeGone: 'worktree supprimé',
     folderGone: 'dossier supprimé',
     update: 'Mettre à jour',
@@ -363,6 +369,7 @@ export const fr: Strings = {
     tabs: {
       instructions: 'Instructions',
       memory: 'Mémoire',
+      tools: 'Skills et agents',
       sessions: 'Sessions',
       files: 'Autres fichiers',
     },
@@ -380,7 +387,159 @@ export const fr: Strings = {
     },
   },
 
+  cleanup: {
+    title: 'Ménage',
+    intro:
+      'Ce qui, dans ce dossier Claude, ne sert probablement plus. Chaque point est une suggestion : décochez ce que vous gardez, puis collez le prompt dans Claude Code. Cette page ne déplace et ne supprime rien elle-même.',
+    loading: 'Recherche de ce qui traîne…',
+    none: 'Aucun dossier à ranger : chacun a un répertoire, une session ou une mémoire qui sert.',
+    entry: 'Ménage',
+    memoryTitle: 'Mémoire à réparer',
+    memoryText:
+      'Des mémoires que Claude ne retrouve pas ou mal : liens cassés, fichiers absents de l’index, index trop long, frontmatter mal formé. Ouvrez l’onglet Mémoire du projet pour le détail, la correction et l’audit des contradictions.',
+    memoryKinds: {
+      'broken-link': 'liens cassés',
+      orphan: 'hors de l’index',
+      'dead-index': 'lignes d’index sans fichier',
+      'index-cut': 'index trop long',
+      'no-frontmatter': 'sans frontmatter',
+      'no-name': 'sans name:',
+      'name-not-slug': 'name: qui n’est pas un slug',
+      'name-off-filename': 'name: différent du nom de fichier',
+      'no-description': 'sans description:',
+      'type-at-root': 'type: mal placé',
+      'no-type': 'sans type',
+      'unknown-type': 'type inconnu',
+    },
+    memoryOpen: 'voir et corriger',
+    memoryIssues: (n: number) => `${n} problème${n > 1 ? 's' : ''}`,
+    kinds: {
+      empty: {
+        title: 'Dossiers vides',
+        text: 'Ni session ni mémoire : rien ne s’y perd.',
+      },
+      'worktree-gone': {
+        title: 'Worktrees supprimés',
+        text: 'Le worktree n’existe plus ; il ne reste que ses transcriptions. Sa mémoire est dans le dépôt principal et n’est pas touchée.',
+      },
+      'folder-gone': {
+        title: 'Répertoires disparus',
+        text: 'Le répertoire de ces sessions n’existe plus, et aucun autre projet ne semble en être la suite.',
+      },
+      moved: {
+        title: 'Mémoire à migrer',
+        text: 'Le répertoire n’existe plus, mais un projet du même nom existe ailleurs : sa mémoire y a sa place.',
+      },
+      'duplicate-memory': {
+        title: 'Mémoires en double',
+        text: 'Ce dossier tient surtout des copies des mémoires d’un autre, plus récent.',
+      },
+      'stale-worktree': {
+        title: 'Worktrees inactifs',
+        text: 'Toujours sur le disque, inactifs depuis plus de deux semaines, et git dit que rien ne serait perdu.',
+      },
+    },
+    to: 'vers',
+    shared: (names: string[]) => `en commun : ${names.join(', ')}`,
+    selected: (n: number) =>
+      n === 0 ? 'Rien de coché' : n === 1 ? '1 point coché' : `${n} points cochés`,
+    promptLabel: 'le prompt',
+    copy: 'Copier le prompt',
+    copied: 'Copié',
+    steps: 'Ouvrez un terminal, lancez Claude Code, collez le prompt :',
+    prompt: (home: string, findings: CleanupFinding[], day: string) => {
+      const folder = (slug: string) => `${home}/projects/${slug}`
+      const trash = `~/.Trash/claude-cleanup-${day}/`
+      const line = (one: CleanupFinding) => {
+        switch (one.kind) {
+          case 'empty':
+            return `- ${folder(one.slug)} : dossier sans session ni mémoire. Mets-le à la corbeille.`
+          case 'worktree-gone':
+            return `- ${folder(one.slug)} : transcriptions du worktree ${one.cwd ?? ''}, qui n’existe plus. Sa mémoire est dans le dépôt principal. Mets le dossier à la corbeille.`
+          case 'folder-gone':
+            return `- ${folder(one.slug)} : le répertoire ${one.cwd ?? '(inconnu)'} n’existe plus.${one.memoryFiles > 0 ? ` Il garde ${one.memoryFiles} mémoire(s) : lis-les et dis-moi si l’une mérite d’être gardée avant de le déplacer.` : ''} Mets-le à la corbeille.`
+          case 'moved':
+            return `- ${folder(one.slug)} : le répertoire ${one.cwd ?? '(inconnu)'} n’existe plus ; le même dépôt semble être ${one.target?.cwd ?? ''} (${folder(one.target?.slug ?? '')}). Migre ses ${one.memoryFiles} mémoire(s) dans ${folder(one.target?.slug ?? '')}/memory/ : copie les fichiers absents, pour ceux présents des deux côtés garde le plus récent, ajoute les lignes manquantes à MEMORY.md et corrige les chemins qui citent l’ancien emplacement. Puis mets ${folder(one.slug)} à la corbeille.`
+          case 'duplicate-memory':
+            return `- ${folder(one.slug)}/memory : copies des mémoires de ${folder(one.target?.slug ?? '')}, plus récentes (en commun : ${one.shared.join(', ')}). Compare les fichiers communs, reporte dans l’autre ce qui manque, puis mets ${one.sessions > 0 ? 'ce dossier memory/' : `le dossier ${folder(one.slug)}, qui n’a pas de session,`} à la corbeille.`
+          case 'stale-worktree':
+            return `- ${one.cwd ?? ''} : worktree inactif, sans modification ni commit absent des remotes. Revérifie avec git status et git rev-list HEAD --not --remotes, supprime-le avec git worktree remove (sans --force) depuis son dépôt, puis mets ${folder(one.slug)} à la corbeille.`
+        }
+      }
+      return [
+        `Fais ce ménage dans le dossier Claude Code ${home}.`,
+        '',
+        `Avant chaque action, vérifie que la situation est toujours celle décrite et montre-moi ce que tu vas faire. Ne supprime rien définitivement : « mettre à la corbeille » veut dire déplacer dans ${trash}.`,
+        '',
+        ...findings.map(line),
+        '',
+        'Termine par un récapitulatif de ce qui a été fait et de ce qui a été laissé, et pourquoi.',
+      ].join('\n')
+    },
+  },
+  api: {
+    title: 'Ce qui part vraiment à l’API',
+    hint: (requests: number, shapes: number) =>
+      `${requests} requête${requests > 1 ? 's' : ''}, ${shapes} forme${shapes > 1 ? 's' : ''} différente${shapes > 1 ? 's' : ''} (prompt système + outils). Ci-dessous, la forme de la dernière requête, telle qu’envoyée.`,
+    last: 'Dernière requête',
+    effort: (value: string) => `effort ${value}`,
+    maxTokens: (n: number) => `${n.toLocaleString('fr')} tokens max`,
+    block: (n: number) => `bloc système ${n}`,
+    tools: (n: number) => `${n} outil${n > 1 ? 's' : ''}`,
+    total: (system: string, tools: string) =>
+      `Prompt système ≈${system}, définitions d’outils ≈${tools}.`,
+    noShape: 'La forme de la dernière requête n’a pas été enregistrée.',
+  },
+  claude: {
+    open: 'Ouvrir dans Claude Code',
+    opened: 'Ouvert',
+    tooLong: 'Trop long pour un lien : copiez le prompt.',
+    failed: (reason: string) => `L’app Claude ne s’est pas ouverte (${reason}).`,
+    hint: 'Le bouton ouvre une session dans l’onglet Code de l’app Claude, avec le prompt prêt à envoyer. L’app demande de confirmer le dossier, et rien ne part avant que vous l’envoyiez.',
+  },
+  audit: {
+    title: 'Audit des contradictions',
+    text: 'Les vérifications automatiques de cette page portent sur la forme : liens, index, frontmatter. Elles ne voient pas deux mémoires qui se contredisent, ni un fait que le code a démenti depuis. Ça, seul Claude peut le lire : ce prompt lui demande de tout relire, de vérifier contre le dépôt, puis de proposer des corrections sans rien modifier avant votre accord.',
+    readOnly:
+      'Mode lecture seule : tu ne peux rien modifier. Rends seulement le rapport, avec les corrections proposées.',
+    label: 'prompt d’audit',
+    prompt: (root: string, files: number, cwd: string | null) =>
+      [
+        `Audite la mémoire automatique de ce projet : ${root} (MEMORY.md et les ${files} fichiers .md à côté).`,
+        '',
+        'Lis-les tous en entier, puis cherche :',
+        '1. Les contradictions : deux mémoires qui disent le contraire, ou une consigne qui en remplace une autre sans le dire.',
+        cwd
+          ? `2. Les faits périmés : ce qu’une mémoire affirme sur le code, les fichiers, les branches, les outils ou les personnes et que le dépôt ${cwd} dément aujourd’hui. Vérifie dans le code et avec git avant de conclure.`
+          : '2. Les faits périmés : ce qu’une mémoire affirme et qui n’est visiblement plus vrai. Dis ce qui permettrait de le vérifier.',
+        '3. Les doublons : plusieurs mémoires qui disent la même chose, à fusionner.',
+        '4. Les mémoires devenues inutiles : un travail terminé, une consigne trop vague pour guider quoi que ce soit.',
+        '',
+        'Pour chaque point, cite les fichiers concernés avec une courte citation, dis ce qui est vrai aujourd’hui quand tu peux le vérifier, et propose une correction précise : réécrire, fusionner ou retirer.',
+        '',
+        'Ne modifie rien avant que je valide. Ensuite, applique seulement ce que j’ai validé, déplace les fichiers retirés dans ~/.Trash au lieu de les supprimer, et garde MEMORY.md à jour.',
+      ].join('\n'),
+  },
+  inventory: {
+    loading: 'Inventaire des skills et des agents…',
+    intro: (n: number, total: string) =>
+      `${n} élément${n > 1 ? 's' : ''} qu’une session dans ce répertoire peut se voir proposer. Leurs descriptions sont dans le contexte dès le départ, ≈${total} en tout ; le reste n’est lu qu’à l’usage.`,
+    noAgentMemory: 'Aucune mémoire de sous-agent sur le disque.',
+    kinds: {
+      skill: 'Skills',
+      agent: 'Sous-agents',
+      command: 'Commandes',
+      style: 'Styles de sortie',
+      'agent-memory': 'Mémoire des sous-agents',
+    },
+    scopes: { user: 'utilisateur', project: 'dépôt', plugin: 'plugin' },
+  },
   memory: {
+    origin: {
+      written: (when: string | null) => (when ? `Écrite (${when}) par` : 'Écrite par'),
+      gone: (id: string) => `la session ${id}, qui n’est plus sur le disque`,
+      from: 'depuis',
+    },
     issues: {
       'broken-link': 'pointe vers une mémoire qui n’existe pas',
       orphan: 'absent de MEMORY.md — rappelé seulement par chance',

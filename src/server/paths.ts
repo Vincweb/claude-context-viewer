@@ -91,3 +91,41 @@ export const looksTransient = (cwdOrSlug: string) => {
     value.startsWith(`${temp}/`) || value.startsWith('/tmp/') || value.startsWith('/var/folders/')
   )
 }
+
+/** How Claude Code turns a working directory into a folder name: anything but a letter or digit. */
+export const encodePath = (dir: string) => dir.replace(/[^a-zA-Z0-9]/g, '-')
+
+/** Directories with more entries than this are not searched: a slug never runs through one. */
+const DECODE_MAX_ENTRIES = 2000
+
+/**
+ * The directory a slug was made from, found by walking the disk rather than by decoding: a dash
+ * in the slug stands for a separator, a dash, a space or a dot alike, so only what exists can say
+ * which. Used for a folder with no transcript to read a working directory from — one holding only
+ * memory. Null when no directory on disk encodes to it; the first match wins when several do.
+ * `root` is the directory the slug's leading dash stands for, `/` outside the tests.
+ */
+export const findSlugDir = (slug: string, root = '/'): string | null => {
+  const walk = (dir: string, rest: string, depth: number): string | null => {
+    if (rest === '') return dir
+    if (depth > 24) return null
+    let entries: fs.Dirent[]
+    try {
+      entries = fs.readdirSync(dir, { withFileTypes: true })
+    } catch {
+      return null
+    }
+    if (entries.length > DECODE_MAX_ENTRIES) return null
+    for (const entry of entries) {
+      if (!entry.isDirectory()) continue
+      const piece = `-${encodePath(entry.name)}`
+      if (!rest.startsWith(piece)) continue
+      // The piece must end where a separator could: at the end, or before the next dash.
+      if (rest.length > piece.length && rest[piece.length] !== '-') continue
+      const found = walk(path.join(dir, entry.name), rest.slice(piece.length), depth + 1)
+      if (found) return found
+    }
+    return null
+  }
+  return slug.startsWith('-') ? walk(root, slug, 0) : null
+}

@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { WELCOME_PATH, projectPath } from '../../shared/routes'
+import { WELCOME_PATH, cleanupPath, projectPath } from '../../shared/routes'
 import type { ProjectSummary } from '../../shared/types'
 import { cx } from '../cx'
 import { bytes, useWhen } from '../format'
@@ -158,6 +158,12 @@ export const ProjectsView = ({ home, watch }: { home: string; watch: Watch }) =>
               transient === 0 && 'ml-auto',
             )}
           />
+          <Link
+            to={cleanupPath(home)}
+            className="shrink-0 rounded-lg border border-line bg-panel px-2.5 py-1.5 leading-5 whitespace-nowrap !text-muted no-underline transition-colors hover:border-line-strong"
+          >
+            {t.cleanup.entry}
+          </Link>
           <PauseButton watch={watch} />
           <UpdateButton watch={watch} />
         </div>
@@ -232,6 +238,9 @@ export const ProjectsView = ({ home, watch }: { home: string; watch: Watch }) =>
                         </Link>
                         {tie && project.isWorktree && <Badge>{t.ui.worktree}</Badge>}
                         {project.isTransient && <Badge>{t.projects.temporary}</Badge>}
+                        {project.sessions === 0 && project.memoryFiles > 0 && (
+                          <Badge>{t.projects.memoryOnly}</Badge>
+                        )}
                         {/* Its sessions are still here, but the folder they ran in is not: a
                             worktree removed after its branch merged, or a repository moved. */}
                         {project.cwd && !project.cwdExists && (
@@ -240,7 +249,10 @@ export const ProjectsView = ({ home, watch }: { home: string; watch: Watch }) =>
                           </Badge>
                         )}
                       </span>
-                      <span className="block truncate">
+                      <span
+                        className="block truncate"
+                        title={project.cwdInferred ? t.projects.inferredPath : undefined}
+                      >
                         <Mono>
                           <Muted>{project.cwd ?? project.slug}</Muted>
                         </Mono>

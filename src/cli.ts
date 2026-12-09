@@ -3,6 +3,8 @@ import fs from 'fs'
 import { fileURLToPath } from 'url'
 import { defaultHome } from './server/paths'
 import { serveContextViewer } from './server/server'
+import { audit, cleanup, context, doctor, fix, memory, why, type Options } from './commands'
+import { resolveHome } from './server/paths'
 
 const DEFAULT_PORT = 4700
 const DEFAULT_HOST = '127.0.0.1'
@@ -10,19 +12,44 @@ const DEFAULT_HOST = '127.0.0.1'
 const USAGE = `claude-context-viewer — see every layer Claude Code loads into a session
 
 Usage
-  claude-context-viewer [options]
-  npx claude-context-viewer
+  claude-context-viewer [options]            open the page
+  claude-context-viewer <command> [options]  the same findings on the terminal
+
+Commands
+  cleanup              what in the Claude folder is probably no longer needed
+                       --prompt prints the prompt that tidies it, for Claude Code
+  memory [project]     what does not add up in a project's memory; with no project
+                       outside one, or with --all, a count for every project
+                       --prompt prints the prompt that fixes it
+  audit [project]      ask Claude to audit the memory for contradictions and
+                       stale facts, in a terminal session you drive
+                       --run   print a report instead, with tools that only read
+                       --open  open it in the Claude app instead
+  fix [project]        the memory fix prompt, run the same way (--open, --prompt)
+  context [session]    the weight of each layer a session loaded; the newest
+                       session of the project by default
+  why <file>           whether a CLAUDE.md, rule or memory file is loaded, when,
+                       and for which projects
+  doctor               a one-screen check-up of the Claude folder
+
+  A project is a directory (the current one by default), a folder name under
+  projects/, or a project's name. cleanup, memory, why and doctor exit 1 when
+  they find something, 0 when they do not.
 
 Options
+      --home <dir>    the Claude folder (default: ${defaultHome()})
+      --project <p>   the project, for context, why and doctor
+      --json          machine-readable output
+      --lang <en|fr>  the language of the prompts (default: from LANG)
   -p, --port <n>      port to serve on (default: ${DEFAULT_PORT}, or the next free one)
       --host <host>   host to bind (default: ${DEFAULT_HOST})
       --no-open       do not open the page in the browser
   -h, --help          show this message
   -v, --version       show the version
 
-Opens the page in the default browser, on a picker offering ${defaultHome()}
-and any other Claude folder found; set CLAUDE_CONFIG_DIR to change the default.
-Nothing is written, and the page is served to this machine only.
+The page opens on a picker offering ${defaultHome()} and any other Claude
+folder found; set CLAUDE_CONFIG_DIR to change the default. Nothing is written:
+changes happen only through the prompts, in a Claude Code session you watch.
 `
 
 const readVersion = () => {
@@ -43,7 +70,45 @@ const valueOf = (argv: string[], ...names: string[]) => {
 
 const has = (argv: string[], ...names: string[]) => names.some((name) => argv.includes(name))
 
-export const run = (argv = process.argv.slice(2)): number | null => {
+const COMMANDS = { cleanup, memory, audit, fix, context, why, doctor } as const
+const VALUED = new Set(['--home', '--project', '--lang', '-p', '--port', '--host'])
+
+const lang = (argv: string[]): Options['lang'] => {
+  const asked = valueOf(argv, '--lang') ?? process.env.LC_ALL ?? process.env.LANG ?? ''
+  return asked.toLowerCase().startsWith('fr') ? 'fr' : 'en'
+}
+
+/** A subcommand's own arguments: what is left once the options and their values are taken out. */
+const positionals = (argv: string[]) =>
+  argv.filter((arg, index) => !arg.startsWith('-') && !VALUED.has(argv[index - 1] ?? ''))
+
+const runCommand = async (name: keyof typeof COMMANDS, argv: string[]) => {
+  const home = resolveHome(valueOf(argv, '--home') ?? null)
+  if (!home) {
+    console.error('✗ no Claude folder there — expected one holding a projects/ directory')
+    return 2
+  }
+  const [, ...args] = positionals(argv)
+  const takesProject = name === 'memory' || name === 'audit' || name === 'fix'
+  return COMMANDS[name]({
+    home,
+    args,
+    json: has(argv, '--json'),
+    lang: lang(argv),
+    flags: new Set(argv.filter((arg) => arg.startsWith('--'))),
+    project: valueOf(argv, '--project') ?? (takesProject ? args[0] : undefined),
+  })
+}
+
+export const run = (argv = process.argv.slice(2)): number | null | Promise<number> => {
+  const command = positionals(argv)[0]
+  if (command && command in COMMANDS && !has(argv, '-h', '--help'))
+    return runCommand(command as keyof typeof COMMANDS, argv)
+  if (command) {
+    console.error(`✗ unknown command: ${command}\n`)
+    console.error(USAGE)
+    return 2
+  }
   if (has(argv, '-h', '--help')) {
     console.log(USAGE)
     return 0
@@ -71,4 +136,5 @@ export const run = (argv = process.argv.slice(2)): number | null => {
 }
 
 const code = run()
-if (code !== null) process.exit(code)
+if (code instanceof Promise) void code.then((done) => process.exit(done))
+else if (code !== null) process.exit(code)

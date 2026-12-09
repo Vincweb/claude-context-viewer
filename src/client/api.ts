@@ -1,3 +1,4 @@
+import { CLAUDE_OPEN_API } from '../shared/routes'
 import type {
   ExtrasPayload,
   HomeCandidate,
@@ -7,6 +8,8 @@ import type {
   ProjectPayload,
   ProjectsPayload,
   SessionPayload,
+  CleanupPayload,
+  InventoryPayload,
 } from '../shared/types'
 
 /** What the server says went wrong, when it is the one answering. */
@@ -51,3 +54,20 @@ export const fetchLinkedFile = (home: string, slug: string, from: string, href: 
 
 export const fetchSession = (home: string, slug: string, id: string) =>
   get<SessionPayload>(`/api/session?${query({ home, slug, id })}`)
+
+/** What is probably no longer needed; runs git in every worktree, so only on its own page. */
+export const fetchCleanup = (home: string) => get<CleanupPayload>(`/api/cleanup?${query({ home })}`)
+
+export const fetchInventory = (home: string, slug: string) =>
+  get<InventoryPayload>(`/api/inventory?${query({ home, slug })}`)
+
+/** Asks the server to open `prompt` in a new Claude Code session, in `folder`. */
+export const openInClaude = async (prompt: string, folder: string) => {
+  const response = await fetch(CLAUDE_OPEN_API, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', accept: 'application/json' },
+    body: JSON.stringify({ prompt, folder }),
+  })
+  const payload: unknown = await response.json().catch(() => null)
+  if (!response.ok) throw new Error(errorIn(payload) ?? `request failed (${response.status})`)
+}

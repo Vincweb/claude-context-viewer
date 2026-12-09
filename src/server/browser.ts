@@ -37,3 +37,30 @@ export const openInBrowser = (url: string) => {
     // Nothing to do: the URL is already on the terminal.
   }
 }
+
+/**
+ * Hands a link to whatever the system opens it with, and says whether something did. Used for the
+ * `claude://` links that open a new Claude Code session in the desktop app: unlike the page's own
+ * URL, a failure here is the answer the person is waiting for, so it is reported, not swallowed.
+ */
+export const openUrl = (url: string) =>
+  new Promise<void>((resolve, reject) => {
+    const [command, args] =
+      process.platform === 'darwin'
+        ? ['open', [url]]
+        : process.platform === 'win32'
+          ? ['rundll32', ['url.dll,FileProtocolHandler', url]]
+          : ['xdg-open', [url]]
+    const child = spawn(command, args, { stdio: 'ignore', windowsHide: true })
+    // A launcher that hands off and stays quiet has done its part.
+    const settled = setTimeout(resolve, 3000)
+    child.on('error', (error) => {
+      clearTimeout(settled)
+      reject(error)
+    })
+    child.on('exit', (code) => {
+      clearTimeout(settled)
+      if (code === 0) resolve()
+      else reject(new Error(`no application opened the link (${command} exited with ${code})`))
+    })
+  })

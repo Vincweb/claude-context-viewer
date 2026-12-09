@@ -3,6 +3,9 @@ import path from 'path'
 import type {
   Compaction,
   LayerFold,
+  ApiRequests,
+  MemoryOrigin,
+  MemoryReport,
   ProjectSummary,
   SessionPayload,
   SessionSummary,
@@ -13,6 +16,7 @@ import { readMemory } from './memory'
 import {
   isTranscript,
   listSlugs,
+  findSlugDir,
   looksLikeWorktree,
   looksTransient,
   projectsHome,
@@ -238,7 +242,10 @@ export const scanProjects = (home: string): ProjectSummary[] =>
       const transcripts = transcriptsIn(dir)
       const newest = transcripts[0]
       const meta = newest ? peek(newest.file) : null
-      const cwd = meta?.cwd ?? null
+      // A folder with no transcript (one holding only memory) has no record of its directory;
+      // the disk is searched for one that encodes to its name instead.
+      const inferred = meta?.cwd ? null : findSlugDir(slug)
+      const cwd = meta?.cwd ?? inferred
       // `<home>/projects/<slug>/memory/MEMORY.md`, so two levels up is the folder that owns it.
       // A worktree is given the memory of its checkout, and this is the only record of which.
       const isWorktree = looksLikeWorktree(cwd ?? slug)
@@ -248,6 +255,7 @@ export const scanProjects = (home: string): ProjectSummary[] =>
         slug,
         cwd,
         cwdExists: !!cwd && fs.existsSync(cwd),
+        cwdInferred: !!inferred,
         label: cwd ? path.basename(cwd) : slug,
         sessions: transcripts.length,
         lastActive: newest ? newest.lastActive : null,
@@ -285,6 +293,52 @@ export const readSessions = (home: string, slug: string): SessionSummary[] | nul
  * slug when there is no session to ask.
  */
 export const readProjectMemory = (home: string, slug: string) => {
+  const report = readOwnMemory(home, slug)
+  return report ? withOrigins(home, report) : null
+}
+
+/**
+ * Finds the session each memory names as its writer. It is looked for in every project folder,
+ * because a memory owned by a checkout is as often written from one of its worktrees.
+ */
+const withOrigins = (home: string, report: MemoryReport): MemoryReport => {
+  const slugs = listSlugs(home)
+  const found = new Map<string, MemoryOrigin | null>()
+  const locate = (origin: MemoryOrigin): MemoryOrigin => {
+    if (!SESSION_FILE_ID.test(origin.sessionId)) return origin
+    if (!found.has(origin.sessionId)) {
+      const slug = slugs.find((one) =>
+        fs.existsSync(path.join(projectsHome(home), one, `${origin.sessionId}.jsonl`)),
+      )
+      if (!slug) found.set(origin.sessionId, null)
+      else {
+        const meta = peek(path.join(projectsHome(home), slug, `${origin.sessionId}.jsonl`))
+        const cwd = meta.cwd
+        found.set(origin.sessionId, {
+          ...origin,
+          slug,
+          cwd,
+          cwdExists: !!cwd && fs.existsSync(cwd),
+          isWorktree: looksLikeWorktree(cwd ?? slug),
+          title: meta.title ?? meta.firstPrompt,
+        })
+      }
+    }
+    const hit = found.get(origin.sessionId)
+    return hit ? { ...hit, modified: origin.modified } : origin
+  }
+  return {
+    ...report,
+    files: report.files.map((file) =>
+      file.origin ? { ...file, origin: locate(file.origin) } : file,
+    ),
+  }
+}
+
+/** A session id as it can appear in a file name; anything else is not looked up. */
+const SESSION_FILE_ID = /^[0-9a-fA-F-]{8,64}$/
+
+const readOwnMemory = (home: string, slug: string) => {
   const dir = resolveProject(home, slug)
   if (!dir) return null
 
@@ -409,6 +463,11 @@ export const readSession = (home: string, slug: string, id: string): SessionPayl
    * named by uuid — those are still in context too.
    */
   const compactions: Compaction[] = []
+  const shapes = new Map<string, { firstAt: string | null; system: unknown[]; tools: unknown[] }>()
+  let requests = 0
+  const perShape = new Map<string, number>()
+  let lastHash: string | null = null
+  let last: ApiRequests['last'] = null
   let since = 0
   let kept = new Set<string>()
 
@@ -435,6 +494,33 @@ export const readSession = (home: string, slug: string, id: string): SessionPayl
       })
     }
 
+    // The request as sent: its shape once per distinct system prompt and tool list, then one
+    // small record per request naming the shape it used.
+    if (record.type === 'api-request-shape' && isRecord(record.shape)) {
+      const hash = asString(record.shapeHash)
+      if (hash && !shapes.has(hash))
+        shapes.set(hash, {
+          firstAt: asString(record.timestamp),
+          system: Array.isArray(record.shape.system) ? record.shape.system : [],
+          tools: Array.isArray(record.shape.tools) ? record.shape.tools : [],
+        })
+    }
+    if (record.type === 'api-request') {
+      requests += 1
+      const hash = asString(record.shapeHash)
+      // Counted by hash: the shape record may come after the first request that used it.
+      if (hash) perShape.set(hash, (perShape.get(hash) ?? 0) + 1)
+      lastHash = hash ?? lastHash
+      const params = isRecord(record.params) ? record.params : {}
+      const output = isRecord(params.output_config) ? params.output_config : {}
+      last = {
+        model: asString(params.model),
+        effort: asString(output.effort),
+        maxTokens: asNumber(params.max_tokens),
+        at: asString(record.timestamp),
+      }
+    }
+
     if (record.type === 'system' && record.subtype === 'compact_boundary') {
       const metadata = isRecord(record.compactMetadata) ? record.compactMetadata : {}
       compactions.push({
@@ -457,6 +543,41 @@ export const readSession = (home: string, slug: string, id: string): SessionPayl
       }
     }
   }
+
+  const blockText = (block: unknown) => (isRecord(block) ? (asString(block.text) ?? '') : '')
+  const toolSize = (tool: unknown) => JSON.stringify(tool).length
+  const latestShape = lastHash ? shapes.get(lastHash) : undefined
+  const api: ApiRequests | null =
+    requests === 0 && shapes.size === 0
+      ? null
+      : {
+          requests,
+          shapes: [...shapes.entries()].map(([hash, shape]) => ({
+            hash,
+            firstAt: shape.firstAt,
+            requests: perShape.get(hash) ?? 0,
+            systemChars: shape.system.reduce<number>(
+              (sum, block) => sum + blockText(block).length,
+              0,
+            ),
+            tools: shape.tools.length,
+          })),
+          latest:
+            lastHash && latestShape
+              ? {
+                  hash: lastHash,
+                  system: latestShape.system.map((block) => {
+                    const text = blockText(block)
+                    return { text, chars: text.length }
+                  }),
+                  tools: latestShape.tools.map((tool) => ({
+                    name: isRecord(tool) ? (asString(tool.name) ?? '?') : '?',
+                    chars: toolSize(tool),
+                  })),
+                }
+              : null,
+          last,
+        }
 
   const whole = fold(attachments)
   const current =
@@ -485,6 +606,7 @@ export const readSession = (home: string, slug: string, id: string): SessionPayl
     memoryRoot: meta.memoryIndex ? path.dirname(meta.memoryIndex) : null,
     ...whole,
     compactions,
+    api,
     current,
     messages,
   }

@@ -6,6 +6,7 @@ import { bytes, tokens, truncate, useWhen } from '../format'
 import { GROUPS } from '../groups'
 import { useT } from '../i18n'
 import { useSession } from '../queries'
+import { ApiPanel } from './ApiPanel'
 import { Disclosure } from './Disclosure'
 import { StackedBar } from './StackedBar'
 import {
@@ -242,6 +243,11 @@ export const SessionView = ({ home, slug, id }: { home: string; slug: string; id
             </Rise>
           )
         })}
+        {data.api && (
+          <Rise index={2 + GROUPS.length}>
+            <ApiPanel api={data.api} />
+          </Rise>
+        )}
       </div>
 
       <p className="mt-7">

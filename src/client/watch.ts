@@ -68,6 +68,8 @@ export const useWatch = (home: string): Watch => {
     // The list and the picker both count what is on disk, so any change touches them.
     void client.invalidateQueries({ queryKey: ['projects', home] })
     void client.invalidateQueries({ queryKey: ['homes'] })
+    void client.invalidateQueries({ queryKey: ['git', home] })
+    void client.invalidateQueries({ queryKey: ['cleanup', home] })
     for (const slug of changed)
       for (const key of PER_PROJECT)
         void client.invalidateQueries({ queryKey: slug ? [key, home, slug] : [key, home] })

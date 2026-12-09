@@ -10,6 +10,7 @@ import { ExtrasPanel } from './ExtrasPanel'
 import { InstructionsPanel } from './InstructionsPanel'
 import { MemoryPanel } from './MemoryPanel'
 import { Modal } from './Modal'
+import { InventoryPanel } from './InventoryPanel'
 import { PromptBlock } from './PromptBlock'
 import {
   BackLink,
@@ -107,13 +108,16 @@ const RemoveDialog = ({
   )
 }
 
-const TABS = ['instructions', 'memory', 'sessions', 'files'] as const
+const TABS = ['instructions', 'memory', 'tools', 'sessions', 'files'] as const
 
 export const ProjectView = ({ home, slug }: { home: string; slug: string }) => {
   const t = useT()
   const when = useWhen()
   const { data, error, isPending } = useProject(home, slug)
-  const [tab, setTab] = useState<(typeof TABS)[number]>('instructions')
+  const [tab, setTab] = useState<(typeof TABS)[number]>(() => {
+    const asked = new URLSearchParams(window.location.search).get('tab')
+    return TABS.find((name) => name === asked) ?? 'instructions'
+  })
   const [removing, setRemoving] = useState(false)
 
   if (isPending) return <Loading what={t.project.loading} />
@@ -194,7 +198,10 @@ export const ProjectView = ({ home, slug }: { home: string; slug: string }) => {
         {tab === 'instructions' && (
           <InstructionsPanel home={home} slug={slug} active={tab === 'instructions'} />
         )}
-        {tab === 'memory' && <MemoryPanel memory={data.memory} cwd={data.project?.cwd ?? null} />}
+        {tab === 'memory' && (
+          <MemoryPanel memory={data.memory} cwd={data.project?.cwd ?? null} home={home} />
+        )}
+        {tab === 'tools' && <InventoryPanel home={home} slug={slug} active={tab === 'tools'} />}
         {tab === 'files' && <ExtrasPanel home={home} slug={slug} active={tab === 'files'} />}
         {tab === 'sessions' && (
           <div className="space-y-5">

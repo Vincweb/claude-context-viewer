@@ -27,6 +27,8 @@ export type ProjectSummary = {
   cwd: string | null
   /** Whether that directory is still on disk. False for a checkout or worktree since removed. */
   cwdExists: boolean
+  /** The directory was not read from a transcript but found on disk from the folder name. */
+  cwdInferred: boolean
   label: string
   sessions: number
   /** ISO date of the newest transcript. */
@@ -42,6 +44,78 @@ export type ProjectSummary = {
   parent: string | null
   /** A throwaway directory under the system temp folder — a headless run, not a repository. */
   isTransient: boolean
+}
+
+/** What removing a worktree would lose, as git sees it. Null where git could not say. */
+export type WorktreeGit = {
+  branch: string | null
+  detached: boolean
+  /** Tracked files with changes, staged or not. */
+  changed: number | null
+  untracked: number | null
+  /** Commits reachable from HEAD that are on no remote branch. */
+  unpushed: number | null
+  lastCommit: string | null
+  /** Nothing changed, nothing untracked, nothing unpushed — and git answered all three. */
+  safe: boolean
+}
+
+/**
+ * Something in a Claude folder that is probably no longer needed.
+ * - `empty`: no session and no memory.
+ * - `worktree-gone`: a worktree removed from disk; only its transcripts are left, its memory
+ *   lives with the checkout.
+ * - `folder-gone`: a directory that is gone, with no other project to take its memory.
+ * - `moved`: a directory that is gone, whose memory belongs with `target`, the same repository
+ *   at its new path.
+ * - `duplicate-memory`: this folder's memories are mostly copies of `target`'s, which is newer.
+ * - `stale-worktree`: a worktree still on disk, untouched for weeks, that git says is safe.
+ */
+export type CleanupFinding = {
+  kind: 'empty' | 'worktree-gone' | 'folder-gone' | 'moved' | 'duplicate-memory' | 'stale-worktree'
+  slug: string
+  cwd: string | null
+  label: string
+  sessions: number
+  memoryFiles: number
+  bytes: number
+  lastActive: string | null
+  target: { slug: string; cwd: string | null } | null
+  /** For `duplicate-memory`: the memory names both folders hold. */
+  shared: string[]
+}
+
+/** A project whose memory has problems the memory tab lists and offers to fix. */
+export type CleanupMemory = {
+  slug: string
+  cwd: string | null
+  label: string
+  memoryFiles: number
+  issues: Partial<Record<MemoryIssue['kind'], number>>
+  total: number
+}
+
+export type CleanupPayload = {
+  home: string
+  findings: CleanupFinding[]
+  memory: CleanupMemory[]
+}
+
+/** One skill, sub-agent, command, output style or sub-agent memory folder on offer. */
+export type InventoryItem = {
+  kind: 'skill' | 'agent' | 'command' | 'style' | 'agent-memory'
+  scope: 'user' | 'project' | 'plugin'
+  /** The plugin it comes with, `name@marketplace`. */
+  plugin: string | null
+  name: string
+  description: string | null
+  descriptionChars: number
+  path: string
+}
+
+export type InventoryPayload = {
+  cwd: string | null
+  items: InventoryItem[]
 }
 
 export type ProjectsPayload = {
@@ -84,6 +158,23 @@ export type MemoryIssue = {
   detail: string
 }
 
+/**
+ * The session that last wrote a memory, which Claude Code records in its frontmatter
+ * (`metadata.originSessionId`). Found again among the project folders when it is still on disk —
+ * often in a worktree's folder rather than the one owning the memory.
+ */
+export type MemoryOrigin = {
+  sessionId: string
+  /** `metadata.modified`, when the memory carries it. */
+  modified: string | null
+  /** The project folder holding that session's transcript; null once it is gone. */
+  slug: string | null
+  cwd: string | null
+  cwdExists: boolean
+  isWorktree: boolean
+  title: string | null
+}
+
 export type MemoryFile = {
   file: string
   name: string | null
@@ -92,6 +183,7 @@ export type MemoryFile = {
   chars: number
   links: string[]
   body: string
+  origin: MemoryOrigin | null
 }
 
 export type MemoryReport = {
@@ -170,6 +262,34 @@ export type LayerFold = {
   tokens: number
 }
 
+/**
+ * What went over the wire, from the `api-request-shape` and `api-request` records recent Claude
+ * Code versions write: the exact system blocks and tool list of each distinct request shape, and
+ * how many requests used it. Null for a session from a version that writes neither.
+ */
+export type ApiRequests = {
+  requests: number
+  shapes: {
+    hash: string
+    firstAt: string | null
+    requests: number
+    systemChars: number
+    tools: number
+  }[]
+  /** The shape the last request used, in full. */
+  latest: {
+    hash: string
+    system: { text: string; chars: number }[]
+    tools: { name: string; chars: number }[]
+  } | null
+  last: {
+    model: string | null
+    effort: string | null
+    maxTokens: number | null
+    at: string | null
+  } | null
+}
+
 export type SessionPayload = {
   slug: string
   session: SessionSummary
@@ -188,6 +308,7 @@ export type SessionPayload = {
   current: LayerFold | null
   /** Messages are counted but not shown: this page is about what is injected, not what was said. */
   messages: { user: number; assistant: number }
+  api: ApiRequests | null
 }
 
 /** One file that can put instructions into a session. */
