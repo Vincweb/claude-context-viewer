@@ -268,3 +268,57 @@ test('a memory names the session that wrote it, found in whichever folder holds 
     fs.rmSync(path.join(memoryDir, 'three.md'))
   }
 })
+
+test('the request shapes a session sent are read back, with the last one in full', () => {
+  const id = '00000000-0000-4000-8000-00000000000a'
+  const file = path.join(home, 'projects', CHECKOUT, `${id}.jsonl`)
+  const request = (hash: string, model: string) =>
+    record({
+      type: 'api-request',
+      shapeHash: hash,
+      timestamp: '2026-02-03T00:00:00.000Z',
+      params: { model, max_tokens: 1000, output_config: { effort: 'high' } },
+    })
+  fs.writeFileSync(
+    file,
+    prompt('go', '2026-02-03T00:00:00.000Z', '/Users/me/app') +
+      request('h1', 'm-1') +
+      record({
+        type: 'api-request-shape',
+        shapeHash: 'h1',
+        shape: { system: [{ type: 'text', text: 'one' }], tools: [{ name: 'Read' }] },
+      }) +
+      record({
+        type: 'api-request-shape',
+        shapeHash: 'h2',
+        shape: {
+          system: [
+            { type: 'text', text: 'two' },
+            { type: 'text', text: 'three' },
+          ],
+          tools: [],
+        },
+      }) +
+      request('h2', 'm-2') +
+      request('h2', 'm-2'),
+  )
+  try {
+    const api = readSession(home, CHECKOUT, id)?.api
+    assert.equal(api?.requests, 3)
+    assert.deepEqual(
+      api?.shapes.map((shape) => [shape.hash, shape.requests, shape.tools]),
+      [
+        ['h1', 1, 1],
+        ['h2', 2, 0],
+      ],
+    )
+    assert.deepEqual(
+      api?.latest?.system.map((block) => block.text),
+      ['two', 'three'],
+    )
+    assert.equal(api?.last?.model, 'm-2')
+    assert.equal(api?.last?.effort, 'high')
+  } finally {
+    fs.rmSync(file)
+  }
+})

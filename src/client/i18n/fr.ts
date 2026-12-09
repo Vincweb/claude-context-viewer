@@ -457,6 +457,19 @@ export const fr: Strings = {
       ].join('\n')
     },
   },
+  api: {
+    title: 'Ce qui part vraiment à l’API',
+    hint: (requests: number, shapes: number) =>
+      `${requests} requête${requests > 1 ? 's' : ''}, ${shapes} forme${shapes > 1 ? 's' : ''} différente${shapes > 1 ? 's' : ''} (prompt système + outils). Ci-dessous, la forme de la dernière requête, telle qu’envoyée.`,
+    last: 'Dernière requête',
+    effort: (value: string) => `effort ${value}`,
+    maxTokens: (n: number) => `${n.toLocaleString('fr')} tokens max`,
+    block: (n: number) => `bloc système ${n}`,
+    tools: (n: number) => `${n} outil${n > 1 ? 's' : ''}`,
+    total: (system: string, tools: string) =>
+      `Prompt système ≈${system}, définitions d’outils ≈${tools}.`,
+    noShape: 'La forme de la dernière requête n’a pas été enregistrée.',
+  },
   git: {
     safe: 'supprimable sans risque',
     unknown: 'état git inconnu',

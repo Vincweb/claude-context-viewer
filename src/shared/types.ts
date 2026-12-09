@@ -240,6 +240,34 @@ export type LayerFold = {
   tokens: number
 }
 
+/**
+ * What went over the wire, from the `api-request-shape` and `api-request` records recent Claude
+ * Code versions write: the exact system blocks and tool list of each distinct request shape, and
+ * how many requests used it. Null for a session from a version that writes neither.
+ */
+export type ApiRequests = {
+  requests: number
+  shapes: {
+    hash: string
+    firstAt: string | null
+    requests: number
+    systemChars: number
+    tools: number
+  }[]
+  /** The shape the last request used, in full. */
+  latest: {
+    hash: string
+    system: { text: string; chars: number }[]
+    tools: { name: string; chars: number }[]
+  } | null
+  last: {
+    model: string | null
+    effort: string | null
+    maxTokens: number | null
+    at: string | null
+  } | null
+}
+
 export type SessionPayload = {
   slug: string
   session: SessionSummary
@@ -258,6 +286,7 @@ export type SessionPayload = {
   current: LayerFold | null
   /** Messages are counted but not shown: this page is about what is injected, not what was said. */
   messages: { user: number; assistant: number }
+  api: ApiRequests | null
 }
 
 /** One file that can put instructions into a session. */

@@ -450,6 +450,19 @@ export const en = {
       ].join('\n')
     },
   },
+  api: {
+    title: 'What actually goes to the API',
+    hint: (requests: number, shapes: number) =>
+      `${requests} request${requests > 1 ? 's' : ''}, ${shapes} distinct shape${shapes > 1 ? 's' : ''} (system prompt + tools). Below, the shape of the last request, as sent.`,
+    last: 'Last request',
+    effort: (value: string) => `effort ${value}`,
+    maxTokens: (n: number) => `${n.toLocaleString('en')} max tokens`,
+    block: (n: number) => `system block ${n}`,
+    tools: (n: number) => `${n} tool${n > 1 ? 's' : ''}`,
+    total: (system: string, tools: string) =>
+      `System prompt ≈${system}, tool definitions ≈${tools}.`,
+    noShape: 'The shape of the last request was not recorded.',
+  },
   git: {
     safe: 'safe to remove',
     unknown: 'git state unknown',

@@ -3,6 +3,7 @@ import path from 'path'
 import type {
   Compaction,
   LayerFold,
+  ApiRequests,
   MemoryOrigin,
   MemoryReport,
   ProjectSummary,
@@ -462,6 +463,11 @@ export const readSession = (home: string, slug: string, id: string): SessionPayl
    * named by uuid — those are still in context too.
    */
   const compactions: Compaction[] = []
+  const shapes = new Map<string, { firstAt: string | null; system: unknown[]; tools: unknown[] }>()
+  let requests = 0
+  const perShape = new Map<string, number>()
+  let lastHash: string | null = null
+  let last: ApiRequests['last'] = null
   let since = 0
   let kept = new Set<string>()
 
@@ -488,6 +494,33 @@ export const readSession = (home: string, slug: string, id: string): SessionPayl
       })
     }
 
+    // The request as sent: its shape once per distinct system prompt and tool list, then one
+    // small record per request naming the shape it used.
+    if (record.type === 'api-request-shape' && isRecord(record.shape)) {
+      const hash = asString(record.shapeHash)
+      if (hash && !shapes.has(hash))
+        shapes.set(hash, {
+          firstAt: asString(record.timestamp),
+          system: Array.isArray(record.shape.system) ? record.shape.system : [],
+          tools: Array.isArray(record.shape.tools) ? record.shape.tools : [],
+        })
+    }
+    if (record.type === 'api-request') {
+      requests += 1
+      const hash = asString(record.shapeHash)
+      // Counted by hash: the shape record may come after the first request that used it.
+      if (hash) perShape.set(hash, (perShape.get(hash) ?? 0) + 1)
+      lastHash = hash ?? lastHash
+      const params = isRecord(record.params) ? record.params : {}
+      const output = isRecord(params.output_config) ? params.output_config : {}
+      last = {
+        model: asString(params.model),
+        effort: asString(output.effort),
+        maxTokens: asNumber(params.max_tokens),
+        at: asString(record.timestamp),
+      }
+    }
+
     if (record.type === 'system' && record.subtype === 'compact_boundary') {
       const metadata = isRecord(record.compactMetadata) ? record.compactMetadata : {}
       compactions.push({
@@ -510,6 +543,41 @@ export const readSession = (home: string, slug: string, id: string): SessionPayl
       }
     }
   }
+
+  const blockText = (block: unknown) => (isRecord(block) ? (asString(block.text) ?? '') : '')
+  const toolSize = (tool: unknown) => JSON.stringify(tool).length
+  const latestShape = lastHash ? shapes.get(lastHash) : undefined
+  const api: ApiRequests | null =
+    requests === 0 && shapes.size === 0
+      ? null
+      : {
+          requests,
+          shapes: [...shapes.entries()].map(([hash, shape]) => ({
+            hash,
+            firstAt: shape.firstAt,
+            requests: perShape.get(hash) ?? 0,
+            systemChars: shape.system.reduce<number>(
+              (sum, block) => sum + blockText(block).length,
+              0,
+            ),
+            tools: shape.tools.length,
+          })),
+          latest:
+            lastHash && latestShape
+              ? {
+                  hash: lastHash,
+                  system: latestShape.system.map((block) => {
+                    const text = blockText(block)
+                    return { text, chars: text.length }
+                  }),
+                  tools: latestShape.tools.map((tool) => ({
+                    name: isRecord(tool) ? (asString(tool.name) ?? '?') : '?',
+                    chars: toolSize(tool),
+                  })),
+                }
+              : null,
+          last,
+        }
 
   const whole = fold(attachments)
   const current =
@@ -538,6 +606,7 @@ export const readSession = (home: string, slug: string, id: string): SessionPayl
     memoryRoot: meta.memoryIndex ? path.dirname(meta.memoryIndex) : null,
     ...whole,
     compactions,
+    api,
     current,
     messages,
   }
