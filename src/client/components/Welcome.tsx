@@ -71,8 +71,11 @@ const Picker = () => {
               <Link to={projectsPath(candidate.path)} className="block !text-text no-underline">
                 <Panel className="lift h-full p-4">
                   <div className="flex items-baseline justify-between gap-2">
-                    <Mono className="truncate font-medium">{candidate.label}</Mono>
+                    <span title={candidate.path} className="min-w-0 truncate">
+                      <Mono className="font-medium">{candidate.label}</Mono>
+                    </span>
                     {candidate.isDefault && <Badge tone="accent">{t.welcome.default}</Badge>}
+                    {candidate.kind === 'cowork' && <Badge>{t.welcome.cowork}</Badge>}
                   </div>
                   <p className="mt-3 text-[22px] leading-tight font-semibold tabular-nums tracking-tight">
                     {candidate.projects}

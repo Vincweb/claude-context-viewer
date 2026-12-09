@@ -4,6 +4,11 @@ export type HomeCandidate = {
   /** `~/…` when it sits under the home directory. */
   label: string
   isDefault: boolean
+  /**
+   * `cowork` for the folder the Claude desktop app gives each Cowork session of its own, kept
+   * under the app's data folder rather than in `~/.claude`.
+   */
+  kind: 'cli' | 'cowork'
   projects: number
   memoryFolders: number
   lastActive: string | null
@@ -74,6 +79,7 @@ export type MemoryIssue = {
     | 'type-at-root'
     | 'no-type'
     | 'unknown-type'
+    | 'index-cut'
   file: string
   detail: string
 }
@@ -93,7 +99,19 @@ export type MemoryReport = {
   root: string | null
   /** Set when the sessions load their memory from another project's folder. */
   sharedWith: string | null
-  index: { chars: number; entries: number; content: string } | null
+  index: {
+    chars: number
+    entries: number
+    content: string
+    /** The whole file, in lines and in bytes — the two units the load cap is counted in. */
+    lines: number
+    bytes: number
+    /** What a session is actually given: the first 200 lines or 25 KB, whichever comes first. */
+    loadedLines: number
+    loadedChars: number
+    /** Which cap cut the file short, or null when it is loaded whole. */
+    cutBy: 'lines' | 'bytes' | null
+  } | null
   files: MemoryFile[]
   issues: MemoryIssue[]
   chars: number
@@ -174,19 +192,33 @@ export type SessionPayload = {
 
 /** One file that can put instructions into a session. */
 export type InstructionSource = {
-  kind: 'user' | 'managed' | 'project' | 'local' | 'nested' | 'import' | 'memory-index'
+  kind:
+    | 'user'
+    | 'user-rule'
+    | 'managed'
+    | 'ancestor'
+    | 'project'
+    | 'local'
+    | 'agents'
+    | 'rule'
+    | 'nested'
+    | 'import'
+    | 'memory-index'
   path: string
   /** Relative to the project when that reads better than the absolute path. */
   label: string
   /**
    * `start` loads with the session, `on-demand` the first time Claude touches that subtree,
-   * `empty` exists but has nothing to inject, `absent` is not on disk at all.
+   * `empty` exists but has nothing to inject, `absent` is not on disk at all, `skipped` is on
+   * disk but a setting or a rule keeps it out.
    */
-  status: 'start' | 'on-demand' | 'empty' | 'absent'
+  status: 'start' | 'on-demand' | 'empty' | 'absent' | 'skipped'
   chars: number
   /** How many of this project's transcripts actually carried it. */
   seenInSessions: number
   note: string | null
+  /** A rule's `paths:` globs: it loads when Claude touches a matching file. */
+  patterns: string[] | null
   /** The file itself, so a row can be opened; null when there is nothing on disk to show. */
   content: string | null
 }
@@ -198,6 +230,8 @@ export type InstructionsPayload = {
   /** Transcripts that recorded an instruction stack at all — the only fair denominator. */
   recorded: number
   sources: InstructionSource[]
+  /** The "Project instructions" setting, which decides whether AGENTS.md is read. */
+  agentsMode: 'claude-md-or-agents-md' | 'claude-md-and-agents-md' | 'claude-md' | 'managed-only'
   /** True when the walk hit its file cap and stopped looking. */
   truncated: boolean
 }

@@ -66,3 +66,31 @@ test('no folder is an empty report rather than an error', () => {
   assert.deepEqual(readMemory(null).files, [])
   assert.equal(readMemory(path.join(root, 'nowhere'), 'other').sharedWith, 'other')
 })
+
+test('an index past 200 lines is cut, and says how much a session gets', () => {
+  const lines = Array.from({ length: 230 }, (_, at) => `- [m${at}](m${at}.md) — hook`)
+  const long = readMemory(fixture({ 'MEMORY.md': `${lines.join('\n')}\n` }))
+  assert.equal(long.index?.lines, 230)
+  assert.equal(long.index?.loadedLines, 200)
+  assert.equal(long.index?.cutBy, 'lines')
+  assert.deepEqual(
+    long.issues.filter((issue) => issue.kind === 'index-cut').map((issue) => issue.detail),
+    ['200/230'],
+  )
+})
+
+test('an index of long lines is cut at 25 KB, on a whole line', () => {
+  const lines = Array.from({ length: 50 }, (_, at) => `- [m${at}](m${at}.md) — ${'x'.repeat(990)}`)
+  const wide = readMemory(fixture({ 'MEMORY.md': `${lines.join('\n')}\n` }))
+  assert.equal(wide.index?.cutBy, 'bytes')
+  assert.ok((wide.index?.loadedLines ?? 0) < 50)
+  assert.ok(Buffer.byteLength(lines.slice(0, wide.index?.loadedLines).join('\n')) <= 25_000)
+})
+
+test('an index under both caps is loaded whole', () => {
+  assert.equal(report.index?.cutBy, null)
+  assert.equal(
+    report.issues.some((issue) => issue.kind === 'index-cut'),
+    false,
+  )
+})

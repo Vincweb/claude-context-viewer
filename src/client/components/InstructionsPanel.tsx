@@ -10,6 +10,7 @@ const STATUS_TONE: Record<InstructionSource['status'], 'plain' | 'warn'> = {
   'on-demand': 'plain',
   empty: 'warn',
   absent: 'warn',
+  skipped: 'warn',
 }
 
 const Summary = ({ source, recorded }: { source: InstructionSource; recorded: number }) => {
@@ -17,12 +18,25 @@ const Summary = ({ source, recorded }: { source: InstructionSource; recorded: nu
   return (
     <span className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
       <span className="min-w-0 flex-1">
-        <Mono className={source.status === 'absent' ? 'text-faint line-through' : undefined}>
+        <Mono
+          className={
+            source.status === 'absent' || source.status === 'skipped'
+              ? 'text-faint line-through'
+              : undefined
+          }
+        >
           {serverText(t.instructions.labels, source.label)}
         </Mono>
         {source.note && (
           <span className="block">
             <Muted>{serverText(t.instructions.notes, source.note)}</Muted>
+          </span>
+        )}
+        {source.patterns && (
+          <span className="mt-0.5 flex flex-wrap gap-1">
+            {source.patterns.map((pattern) => (
+              <Badge key={pattern}>{pattern}</Badge>
+            ))}
           </span>
         )}
       </span>
@@ -38,7 +52,7 @@ const Summary = ({ source, recorded }: { source: InstructionSource; recorded: nu
         )}
       </span>
       <span className="w-28 text-right tabular-nums">
-        {source.status === 'absent' || source.status === 'empty' ? (
+        {source.status === 'absent' || source.status === 'empty' || source.status === 'skipped' ? (
           <Muted>—</Muted>
         ) : source.seenInSessions > 0 ? (
           <Muted>{t.instructions.seenIn(source.seenInSessions, recorded)}</Muted>
@@ -92,7 +106,10 @@ export const InstructionsPanel = ({
   if (isPending) return <Loading what={t.instructions.loading} />
   if (error) return <Failed error={error} />
 
-  const always = data.sources.filter((source) => source.status !== 'on-demand')
+  const always = data.sources.filter(
+    (source) => source.status !== 'on-demand' && source.status !== 'skipped',
+  )
+  const skipped = data.sources.filter((source) => source.status === 'skipped')
   const nested = data.sources.filter((source) => source.status === 'on-demand')
   const nestedLoaded = nested.filter((source) => source.seenInSessions > 0).length
 
@@ -103,6 +120,9 @@ export const InstructionsPanel = ({
         <p className="max-w-3xl text-muted">{t.instructions.howToReadText}</p>
         <p className="mt-2 max-w-3xl">
           <Muted>{t.instructions.recorded(data.recorded, data.sessions)}</Muted>
+        </p>
+        <p className="mt-2 max-w-3xl">
+          <Muted>{t.instructions.agentsMode(data.agentsMode)}</Muted>
         </p>
         {!data.cwdExists && data.cwd && (
           <p className="mt-2">
@@ -119,6 +139,17 @@ export const InstructionsPanel = ({
           ))}
         </Panel>
       </section>
+
+      {skipped.length > 0 && (
+        <section>
+          <Eyebrow>{t.instructions.skippedEyebrow}</Eyebrow>
+          <Panel className="overflow-hidden">
+            {skipped.map((source) => (
+              <Row key={source.path} source={source} recorded={data.recorded} />
+            ))}
+          </Panel>
+        </section>
+      )}
 
       {nested.length > 0 && (
         <section>

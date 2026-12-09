@@ -80,6 +80,37 @@ const linksIn = (body: string) =>
 const indexTargets = (raw: string) =>
   [...raw.matchAll(/^\s*[-*]\s*\[[^\]]*\]\(([^)]+)\)/gm)].map((match) => match[1] ?? '')
 
+/**
+ * How much of `MEMORY.md` a session is actually given: the first 200 lines or 25 KB, whichever
+ * runs out first. The rest stays on disk and is never seen unless Claude opens the file itself,
+ * so an index that keeps growing silently stops working at its tail.
+ */
+export const INDEX_MAX_LINES = 200
+export const INDEX_MAX_BYTES = 25_000
+
+export const loadedPart = (raw: string) => {
+  const lines = raw.split('\n')
+  // A file ending in a newline does not have an extra, empty last line.
+  if (lines.length > 1 && lines[lines.length - 1] === '') lines.pop()
+  let loaded = lines.slice(0, INDEX_MAX_LINES).join('\n')
+  let byBytes = false
+  if (Buffer.byteLength(loaded, 'utf8') > INDEX_MAX_BYTES) {
+    // Cut at the byte cap, then back to the last whole line before it.
+    const bytes = Buffer.from(loaded, 'utf8').subarray(0, INDEX_MAX_BYTES).toString('utf8')
+    const lastBreak = bytes.lastIndexOf('\n')
+    loaded = lastBreak > 0 ? bytes.slice(0, lastBreak) : bytes
+    byBytes = true
+  }
+  const loadedLines = loaded === '' ? 0 : loaded.split('\n').length
+  return {
+    lines: lines.length,
+    bytes: Buffer.byteLength(raw, 'utf8'),
+    loadedLines,
+    loadedChars: loaded.length,
+    cutBy: loadedLines < lines.length ? (byBytes ? ('bytes' as const) : ('lines' as const)) : null,
+  }
+}
+
 const EMPTY: MemoryReport = {
   root: null,
   sharedWith: null,
@@ -153,11 +184,29 @@ export const readMemory = (root: string | null, sharedWith: string | null = null
     if (!onDisk.has(target))
       issues.push({ kind: 'dead-index', file: indexFile ?? 'MEMORY.md', detail: target })
   }
+  if (indexRaw) {
+    const part = loadedPart(indexRaw)
+    // Every line past the cap is an index entry Claude never sees, so every memory it names is
+    // only recalled by luck — the same fault as an orphan, at the scale of the whole tail.
+    if (part.cutBy)
+      issues.push({
+        kind: 'index-cut',
+        file: indexFile ?? 'MEMORY.md',
+        detail: `${part.loadedLines}/${part.lines}`,
+      })
+  }
 
   return {
     root,
     sharedWith,
-    index: indexRaw ? { chars: indexRaw.length, entries: targets.length, content: indexRaw } : null,
+    index: indexRaw
+      ? {
+          chars: indexRaw.length,
+          entries: targets.length,
+          content: indexRaw,
+          ...loadedPart(indexRaw),
+        }
+      : null,
     files,
     issues,
     chars: (indexRaw?.length ?? 0) + files.reduce((total, file) => total + file.chars, 0),

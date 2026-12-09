@@ -86,6 +86,7 @@ export const fr: Strings = {
     chooseFolder: 'choisir un dossier Claude',
     loadingHomes: 'des dossiers Claude de cette machine',
     default: 'par défaut',
+    cowork: 'session Cowork',
     projectFolders: 'dossiers projet',
     withMemory: (n: number, when: string) => `${n} avec mémoire · dernière activité ${when}`,
     orName: 'Ou indiquer un autre dossier',
@@ -384,6 +385,8 @@ export const fr: Strings = {
       'type-at-root': 'type: à la racine du frontmatter au lieu d’être sous metadata:',
       'no-type': 'pas de type sous metadata:',
       'unknown-type': 'type inconnu — attendu : user, feedback, project ou reference',
+      'index-cut':
+        'trop long — seules les 200 premières lignes ou 25 Ko sont chargées ; lignes chargées :',
     },
     details: { 'no line in MEMORY.md': 'aucune ligne dans MEMORY.md' },
     noFolder: 'Aucun dossier de mémoire pour ce projet.',
@@ -392,11 +395,16 @@ export const fr: Strings = {
     folder: 'dossier de mémoire',
     summary: (files: number, tokens: number) => `${files} fichiers, ≈${tokens} tokens au total`,
     indexCost: (tokens: number, lines: number, each: number) =>
-      `MEMORY.md pèse ≈${tokens} de ces tokens, chargés en entier à chaque session : ${lines} lignes, environ ${each} tokens par ligne.`,
+      `MEMORY.md pèse ≈${tokens} de ces tokens, chargés à chaque session : ${lines} entrées, environ ${each} tokens chacune.`,
+    indexGauge: (lines: number, kb: string) =>
+      `Plafond de chargement : ${lines}/200 lignes, ${kb}/25 Ko — le premier atteint l’emporte.`,
+    indexCut: (loaded: number, total: number) =>
+      `Coupé : une session reçoit les ${loaded} premières lignes sur ${total}. La suite est ci-dessous, jamais chargée.`,
+    indexCutPart: (lines: number) => `non chargé — ${lines} lignes au-delà du plafond`,
     sharedBefore: 'Partagée : ces sessions lisent la mémoire appartenant à ',
     sharedAfter: ', et non un dossier à elles.',
     indexExplain:
-      'MEMORY.md est chargé en entier au début de chaque session — sa taille est un coût fixe à chaque fois, contrairement aux fichiers individuels, qui ne sont chargés que lorsqu’ils semblent pertinents.',
+      'MEMORY.md est chargé au début de chaque session, jusqu’à ses 200 premières lignes ou 25 Ko — sa taille est un coût fixe à chaque fois, et ce qui dépasse n’est jamais vu. Les fichiers individuels ne sont chargés que lorsqu’ils semblent pertinents.',
     doNotAddUp: (n: number) => `${n} incohérences`,
   },
 
@@ -404,9 +412,13 @@ export const fr: Strings = {
     loading: 'des fichiers d’instructions sur le disque',
     kinds: {
       user: 'vous, partout',
+      'user-rule': 'votre règle',
       managed: 'organisation',
+      ancestor: 'dossier parent',
       project: 'ce dépôt',
       local: 'vous, ce dépôt',
+      agents: 'AGENTS.md',
+      rule: 'règle',
       nested: 'sous-dossier',
       import: '@import',
       'memory-index': 'mémoire auto',
@@ -416,6 +428,7 @@ export const fr: Strings = {
       'on-demand': 'chargé à la demande',
       empty: 'vide',
       absent: 'absent du disque',
+      skipped: 'écarté',
     },
     tok: 'tok',
     seenIn: (seen: number, recorded: number) => `vu dans ${seen}/${recorded}`,
@@ -429,14 +442,26 @@ export const fr: Strings = {
       'Le répertoire de travail a disparu du disque, seuls les fichiers globaux de la machine ont pu être vérifiés.',
     loadedEvery: 'chargé avec chaque session',
     nestedEyebrow: (found: number, loaded: number) =>
-      `CLAUDE.md de sous-dossiers — ${found} trouvés, ${loaded} déjà chargés`,
+      `chargés à la demande — ${found} trouvés, ${loaded} déjà chargés`,
     nestedSummary:
-      'Chargés la première fois que Claude touche un fichier en dessous — jamais tous d’un coup.',
+      'Les CLAUDE.md et AGENTS.md de sous-dossiers, et les règles avec paths: — chacun chargé la première fois que Claude touche un fichier qu’il couvre, jamais tous d’un coup.',
+    skippedEyebrow: 'sur le disque, mais écartés',
+    agentsMode: (mode: string) =>
+      `Réglage « Project instructions » : ${mode}. ${
+        mode === 'claude-md-or-agents-md'
+          ? 'AGENTS.md n’est lu que là où aucun CLAUDE.md n’est à portée.'
+          : mode === 'claude-md-and-agents-md'
+            ? 'AGENTS.md est lu en plus de CLAUDE.md.'
+            : mode === 'claude-md'
+              ? 'AGENTS.md n’est jamais lu.'
+              : 'Seuls les fichiers de votre organisation sont chargés.'
+      }`,
     nestedTotal: (tokens: number) => `≈${tokens} tok au total`,
     truncated:
       'Le parcours s’est arrêté à son plafond de fichiers — il peut y en avoir d’autres plus bas.',
     labels: {
       'managed settings': 'réglages gérés',
+      'managed CLAUDE.md': 'CLAUDE.md géré',
       'auto-memory index (MEMORY.md)': 'index de la mémoire auto (MEMORY.md)',
     },
     notes: {
@@ -448,12 +473,35 @@ export const fr: Strings = {
         'poussé par votre organisation — lisez-le pour voir ce qu’il impose',
       'nothing pushed by an organisation on this machine':
         'rien de poussé par une organisation sur cette machine',
-      'loaded whole on every session; the individual memories are recalled as needed':
-        'chargé en entier à chaque session ; les mémoires individuelles sont rappelées au besoin',
+      'your organisation’s instructions, loaded first and never excludable':
+        'les instructions de votre organisation, chargées en premier et impossibles à exclure',
+      'your organisation’s instructions, set in its pushed settings':
+        'les instructions de votre organisation, posées dans ses réglages poussés',
+      'kept out: the "Project instructions" setting loads managed files only':
+        'écarté : le réglage « Project instructions » ne charge que les fichiers gérés',
+      'kept out by claudeMdExcludes': 'écarté par claudeMdExcludes',
+      'over 40,000 characters: on a 200K window Claude is only given its start':
+        'plus de 40 000 caractères : sur une fenêtre de 200K, Claude n’en reçoit que le début',
+      'loaded when Claude reads or edits a file matching its paths':
+        'chargée quand Claude lit ou modifie un fichier qui correspond à ses paths',
+      'your rule, for every project': 'votre règle, pour tous les projets',
+      'a rule of this repository, loaded with every session':
+        'une règle de ce dépôt, chargée avec chaque session',
+      'its first 200 lines or 25 KB load on every session; the memories themselves as needed':
+        'ses 200 premières lignes ou 25 Ko sont chargés à chaque session ; les mémoires elles-mêmes au besoin',
+      'read alongside CLAUDE.md, as the "Project instructions" setting asks':
+        'lu en plus de CLAUDE.md, comme le demande le réglage « Project instructions »',
+      'read because no CLAUDE.md is in reach': 'lu parce qu’aucun CLAUDE.md n’est à portée',
+      'not read: a CLAUDE.md is in reach, and AGENTS.md only stands in for a missing one':
+        'non lu : un CLAUDE.md est à portée, et AGENTS.md ne remplace qu’un CLAUDE.md absent',
+      'not read: the "Project instructions" setting leaves AGENTS.md out':
+        'non lu : le réglage « Project instructions » laisse AGENTS.md de côté',
+      'from a folder above this project': 'd’un dossier au-dessus de ce projet',
       'the repository’s own instructions': 'les instructions propres au dépôt',
       'yours, not committed': 'les vôtres, non commitées',
-      'read in place of the missing CLAUDE.md': 'lu à la place du CLAUDE.md absent',
+      'not read: a CLAUDE.md sits beside it': 'non lu : un CLAUDE.md se trouve à côté',
       'pulled in by an @import': 'chargé via un @import',
+      'pulled in by an @import, inside an import': 'chargé via un @import, lui-même importé',
     },
   },
 
@@ -470,6 +518,8 @@ export const fr: Strings = {
         'Un fichier n’a aucune ligne dans MEMORY.md, il n’est donc rappelé que par chance. Ajoutez une ligne à l’index.',
       'dead-index':
         'Une ligne de MEMORY.md pointe vers un fichier disparu. Retirez la ligne, ou faites-la pointer vers le fichier renommé.',
+      'index-cut':
+        'MEMORY.md dépasse son plafond de chargement — 200 lignes ou 25 Ko — et les lignes au-delà n’arrivent jamais dans une session. Resserrez les accroches ou fusionnez des entrées jusqu’à ce qu’il tienne.',
       'no-frontmatter':
         'Un fichier commence sans bloc `---` : il n’a donc ni nom pour être lié, ni description pour être rappelé, ni type. Ajoutez-en un.',
       'no-name':
@@ -535,6 +585,8 @@ export const fr: Strings = {
             `- \`${one.file}\` : pas de type. Ajoute \`metadata:\` avec un \`type:\` en dessous, choisi parmi user, feedback, project ou reference selon le contenu.`,
           'unknown-type': (one) =>
             `- \`${one.file}\` : le type ${JSON.stringify(one.detail)} n’est pas l’un de user, feedback, project ou reference. Prends le plus proche selon le contenu.`,
+          'index-cut': (one) =>
+            `- \`${one.file}\` : seules ${one.detail} lignes sont chargées — Claude Code lit les 200 premières lignes ou 25 Ko et laisse le reste. Raccourcis-le sous les deux plafonds : une ligne courte par mémoire, accroches resserrées, doublons fusionnés. Ne supprime aucun fichier de mémoire.`,
         }
         for (const one of p.shape)
           lines.push(say[one.kind]?.(one) ?? `- \`${one.file}\` : ${one.kind}`)
@@ -588,6 +640,7 @@ export const fr: Strings = {
       prompt_snapshot: 'System prompt',
       output_style_instructions: 'Style de sortie',
       instructions: 'CLAUDE.md et index mémoire',
+      project_context: 'Projet',
       nested_memory: 'CLAUDE.md imbriqué',
       hook_additional_context: 'Contexte injecté par hook',
       tool_schemas: 'Schémas des outils',

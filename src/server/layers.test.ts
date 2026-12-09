@@ -242,3 +242,49 @@ test('newer runtime records are read from the fields that carry their text', () 
   )
   assert.equal(byType.get('date')?.blocks[0]?.title, '2026-10-14 · changed')
 })
+
+test('a project thread’s own text is lifted out of the system prompt into a layer of its own', () => {
+  const appended = [
+    'You are running inside the Claude desktop app.',
+    '## Where you are',
+    'Project: "Demo"',
+    '# PR attribution (required)',
+    'Credit lines.',
+    '<coordinator-context nonce="n1" untrusted="true">',
+    'Run tests locally.',
+    '</coordinator-context nonce="n1">',
+    '# Your role',
+    'You are Claude, working in a thread.',
+    '# How a project works',
+    'Threads report back.',
+    '## Git Development Branch Requirements',
+    'Use the branch.',
+  ].join('\n')
+  const layers = foldLayers([
+    { type: 'prompt_snapshot', value: { systemPrompt: ['You are Claude.', appended] } },
+  ])
+  const project = layers.find((layer) => layer.type === 'project_context')
+  assert.equal(project?.group, 'instructions')
+  assert.deepEqual(
+    project?.blocks.map((one) => one.title),
+    ['Project · where this thread runs', 'Project instructions', 'Project · how a thread works'],
+  )
+  assert.ok(project?.blocks[1]?.text.includes('Run tests locally.'))
+  const system = layers.find((layer) => layer.type === 'prompt_snapshot')
+  const rest = system?.blocks.map((one) => one.text).join('\n') ?? ''
+  // Lifted out, not copied: nothing is counted twice.
+  assert.ok(!rest.includes('Run tests locally.'))
+  assert.ok(!rest.includes('Threads report back.'))
+  assert.ok(rest.includes('Credit lines.'))
+  assert.ok(rest.includes('Use the branch.'))
+})
+
+test('a system prompt with no project in it has no project layer', () => {
+  const layers = foldLayers([
+    { type: 'prompt_snapshot', value: { systemPrompt: ['You are Claude.\n# Your role\nHelp.'] } },
+  ])
+  assert.equal(
+    layers.some((layer) => layer.type === 'project_context'),
+    false,
+  )
+})

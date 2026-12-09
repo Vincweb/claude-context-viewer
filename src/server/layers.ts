@@ -13,6 +13,8 @@ const KNOWN: Record<string, { label: string; group: LayerGroup }> = {
   output_style_instructions: { label: 'Output style', group: 'system' },
 
   instructions: { label: 'CLAUDE.md & memory index', group: 'instructions' },
+  // Not a record type: the part of the system prompt a Claude project adds to its threads.
+  project_context: { label: 'Project', group: 'instructions' },
   nested_memory: { label: 'Nested CLAUDE.md', group: 'instructions' },
   hook_additional_context: { label: 'Hook-injected context', group: 'instructions' },
 
@@ -176,6 +178,67 @@ type Update = {
 }
 
 /**
+ * Where a project's own text sits inside the system prompt. A thread started by a Claude project
+ * — a coordinator handing work to sessions — is given the project's instructions, where it runs
+ * and who for, and how a thread is meant to behave, all appended to the system prompt rather than
+ * sent as an attachment of their own. Without pulling them out they read as one more paragraph of
+ * the system prompt, when they are the project's layer and often its heaviest.
+ */
+const PROJECT_PARTS: { title: string; find: (text: string) => [number, number] | null }[] = [
+  {
+    title: 'Project instructions',
+    find: (text) => {
+      const match = /<coordinator-context\b[^>]*>[\s\S]*?<\/coordinator-context[^>]*>/.exec(text)
+      return match ? [match.index, match.index + match[0].length] : null
+    },
+  },
+  {
+    title: 'Project · where this thread runs',
+    find: (text) => {
+      const start = text.search(/^## Where you are\s*$/m)
+      if (start < 0) return null
+      const lineEnd = text.indexOf('\n', start)
+      if (lineEnd < 0) return [start, text.length]
+      const next = text.slice(lineEnd).search(/^# /m)
+      return [start, next < 0 ? text.length : lineEnd + next]
+    },
+  },
+  {
+    title: 'Project · how a thread works',
+    find: (text) => {
+      const start = text.search(/^# Your role\s*$/m)
+      // Only a project thread has both; "# Your role" alone is too common a heading to trust.
+      if (start < 0 || !/^# How a project works\s*$/m.test(text)) return null
+      const rest = text.slice(start)
+      const end = rest.search(/^(## Git Development Branch Requirements|# Model identity)\s*$/m)
+      return [start, end < 0 ? text.length : start + end]
+    },
+  },
+]
+
+/**
+ * A system-prompt chunk with the project's parts lifted out of it: the chunk without them, and
+ * the parts as blocks of their own. A chunk with none comes back as it was.
+ */
+export const splitProject = (text: string) => {
+  const ranges = PROJECT_PARTS.map((part) => ({ title: part.title, at: part.find(text) }))
+    .filter((one): one is { title: string; at: [number, number] } => one.at !== null)
+    .sort((a, b) => a.at[0] - b.at[0])
+  const pieces: { title: string; text: string }[] = []
+  let rest = ''
+  let cursor = 0
+  for (const { title, at } of ranges) {
+    // Two finds overlapping would count the same text twice; the first one keeps it.
+    if (at[0] < cursor) continue
+    rest += text.slice(cursor, at[0])
+    pieces.push({ title, text: text.slice(at[0], at[1]).trim() })
+    cursor = at[1]
+  }
+  rest += text.slice(cursor)
+  return { rest, pieces }
+}
+
+/**
  * One layer's content, split the way that layer is actually built. The system prompt arrives as an
  * array of independent chunks and the instructions as a list of files, and both are far more
  * useful kept apart than concatenated: that is how you see which file, or which paragraph, is the
@@ -189,7 +252,10 @@ const blocksFor = (type: string, attachment: Record<string, unknown>): LayerBloc
     if (parts) {
       return [
         ...(prefix ? [block(titleOf(prefix, 'prefix'), prefix, 'cliPrefix')] : []),
-        ...parts.map((part, index) => block(titleOf(part, `block ${index + 1}`), part, `${index}`)),
+        ...parts
+          .map((part) => splitProject(part).rest)
+          .map((part, index) => block(titleOf(part, `block ${index + 1}`), part, `${index}`))
+          .filter((one) => one.text.trim() !== ''),
       ]
     }
     // The tools have layers of their own; left in here they would be counted twice.
@@ -331,6 +397,17 @@ const updatesFor = (type: string, attachment: Record<string, unknown>): Update[]
     const updates: Update[] = [
       { type, blocks: blocksFor(type, attachment), reset: true, partial: tools === null },
     ]
+    const project = (asStrings(attachment.systemPrompt) ?? []).flatMap(
+      (part) => splitProject(part).pieces,
+    )
+    if (project.length > 0) {
+      updates.push({
+        type: 'project_context',
+        blocks: project.map((piece) => block(piece.title, piece.text, piece.title)),
+        reset: true,
+        partial: tools === null,
+      })
+    }
     if (tools) {
       const isMcp = (tool: Record<string, unknown>) => asString(tool.server) !== null
       const blocksOf = (some: Record<string, unknown>[]) => some.map(definitionOf).map(toolBlock)

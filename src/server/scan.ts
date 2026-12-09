@@ -258,14 +258,16 @@ export const readProjectMemory = (home: string, slug: string) => {
   if (!dir) return null
 
   const own = path.join(dir, 'memory')
-  if (fs.existsSync(own)) return readMemory(own)
-
+  // The folder the newest session was actually given wins over the one sitting here: a
+  // worktree has none of its own, and `autoMemoryDirectory` or `CLAUDE_CODE_PROJECT_DIR_NAME`
+  // can point a project somewhere else while an old `memory/` lingers.
   const newest = transcriptsIn(dir)[0]
   const indexPath = newest ? peek(newest.file).memoryIndex : null
-  if (!indexPath) return readMemory(null)
-
-  const root = path.dirname(indexPath)
-  return readMemory(root, path.basename(path.dirname(root)))
+  const root = indexPath ? path.dirname(indexPath) : null
+  if (root && root !== own && fs.existsSync(root))
+    return readMemory(root, path.basename(path.dirname(root)))
+  if (fs.existsSync(own)) return readMemory(own)
+  return readMemory(root)
 }
 
 /**
@@ -326,7 +328,7 @@ export const readInstructions = (home: string, slug: string) => {
   const newest = transcripts[0]
   const meta = newest ? peek(newest.file) : null
   const { counts, recorded } = collectSeenPaths(dir)
-  const { sources, truncated, cwdExists } = readInstructionSources({
+  const { sources, truncated, cwdExists, agentsMode } = readInstructionSources({
     home,
     cwd: meta?.cwd ?? null,
     memoryIndex: meta?.memoryIndex ?? null,
@@ -339,6 +341,7 @@ export const readInstructions = (home: string, slug: string) => {
     sessions: transcripts.length,
     recorded,
     sources,
+    agentsMode,
     truncated,
   }
 }

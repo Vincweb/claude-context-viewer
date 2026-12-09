@@ -67,6 +67,54 @@ const FixDialog = ({
   )
 }
 
+type MemoryIndex = NonNullable<MemoryReport['index']>
+
+/**
+ * How close `MEMORY.md` is to the cap on what a session is given, and — once past it — the part
+ * that never arrives. Past the cap the file still looks fine on disk, which is why it is shown.
+ */
+const IndexGauge = ({ index }: { index: MemoryIndex }) => {
+  const t = useT()
+  const kb = (index.bytes / 1000).toFixed(1)
+  const share = Math.max(index.lines / 200, index.bytes / 25_000)
+  const tail = index.content.split('\n').slice(index.loadedLines).join('\n').trim()
+  return (
+    <div className="mt-3">
+      <p className="tabular-nums">
+        <Muted>{t.memory.indexGauge(index.lines, kb)}</Muted>
+      </p>
+      <div className="mt-1 h-1.5 max-w-md overflow-hidden rounded-full bg-line" aria-hidden>
+        <div
+          className={
+            share >= 1
+              ? 'h-full bg-clay'
+              : share >= 0.75
+                ? 'h-full bg-warn-line'
+                : 'h-full bg-faint'
+          }
+          style={{ width: `${Math.min(share, 1) * 100}%` }}
+        />
+      </div>
+      {index.cutBy && (
+        <>
+          <p className="mt-2 font-medium">{t.memory.indexCut(index.loadedLines, index.lines)}</p>
+          {tail && (
+            <Panel className="mt-2 overflow-hidden border-warn-line bg-warn-bg">
+              <Disclosure
+                summary={() => (
+                  <Muted>{t.memory.indexCutPart(index.lines - index.loadedLines)}</Muted>
+                )}
+              >
+                {() => <FileView text={tail} path="MEMORY.md" />}
+              </Disclosure>
+            </Panel>
+          )}
+        </>
+      )}
+    </div>
+  )
+}
+
 export const MemoryPanel = ({ memory, cwd }: { memory: MemoryReport; cwd: string | null }) => {
   const t = useT()
   const [fixing, setFixing] = useState(false)
@@ -92,12 +140,13 @@ export const MemoryPanel = ({ memory, cwd }: { memory: MemoryReport; cwd: string
         {memory.index && memory.index.entries > 0 && (
           <p className="mt-1 tabular-nums">
             {t.memory.indexCost(
-              Math.round(memory.index.chars / 4),
+              Math.round(memory.index.loadedChars / 4),
               memory.index.entries,
               Math.round(memory.index.chars / 4 / memory.index.entries),
             )}
           </p>
         )}
+        {memory.index && <IndexGauge index={memory.index} />}
         {memory.sharedWith && (
           <p className="mt-3 text-muted">
             {t.memory.sharedBefore}

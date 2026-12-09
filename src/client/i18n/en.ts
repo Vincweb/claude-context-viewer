@@ -89,6 +89,7 @@ export const en = {
     chooseFolder: 'choose a Claude folder',
     loadingHomes: 'the Claude folders on this machine',
     default: 'default',
+    cowork: 'Cowork session',
     projectFolders: 'project folders',
     withMemory: (n: number, when: string) => `${n} with memory · last active ${when}`,
     orName: 'Or name another folder',
@@ -379,6 +380,7 @@ export const en = {
       'type-at-root': 'type: sits at the frontmatter root instead of under metadata:',
       'no-type': 'no type under metadata:',
       'unknown-type': 'unknown type — expected user, feedback, project or reference',
+      'index-cut': 'too long — only the first 200 lines or 25 KB are loaded; lines loaded:',
     },
     details: { 'no line in MEMORY.md': 'no line in MEMORY.md' },
     noFolder: 'No memory folder for this project.',
@@ -387,11 +389,16 @@ export const en = {
     folder: 'memory folder',
     summary: (files: number, tokens: number) => `${files} files, ≈${tokens} tokens in total`,
     indexCost: (tokens: number, lines: number, each: number) =>
-      `MEMORY.md is ≈${tokens} of those tokens, loaded whole on every session: ${lines} lines, about ${each} tokens a line.`,
+      `MEMORY.md is ≈${tokens} of those tokens, loaded on every session: ${lines} entries, about ${each} tokens each.`,
+    indexGauge: (lines: number, kb: string) =>
+      `Load cap: ${lines}/200 lines, ${kb}/25 KB — whichever runs out first.`,
+    indexCut: (loaded: number, total: number) =>
+      `Cut short: a session gets the first ${loaded} of ${total} lines. The rest is below, never loaded.`,
+    indexCutPart: (lines: number) => `not loaded — ${lines} lines past the cap`,
     sharedBefore: 'Shared: these sessions read the memory belonging to ',
     sharedAfter: ', not a folder of their own.',
     indexExplain:
-      'MEMORY.md is loaded whole at the start of every session — its size is a fixed cost on each one, unlike the individual files, which are only pulled in when they look relevant.',
+      'MEMORY.md is loaded at the start of every session, up to its first 200 lines or 25 KB — its size is a fixed cost on each one, and anything past the cap is never seen. The individual files are only pulled in when they look relevant.',
     doNotAddUp: (n: number) => `${n} things that do not add up`,
   },
 
@@ -399,9 +406,13 @@ export const en = {
     loading: 'the instruction files on disk',
     kinds: {
       user: 'you, everywhere',
+      'user-rule': 'your rule',
       managed: 'organisation',
+      ancestor: 'folder above',
       project: 'this repository',
       local: 'you, this repository',
+      agents: 'AGENTS.md',
+      rule: 'rule',
       nested: 'subdirectory',
       import: '@import',
       'memory-index': 'auto-memory',
@@ -411,6 +422,7 @@ export const en = {
       'on-demand': 'loads on demand',
       empty: 'empty',
       absent: 'not on disk',
+      skipped: 'kept out',
     },
     tok: 'tok',
     seenIn: (seen: number, recorded: number) => `seen in ${seen}/${recorded}`,
@@ -424,15 +436,28 @@ export const en = {
       'The working directory is gone from disk, so only the machine-wide files could be checked.',
     loadedEvery: 'loaded with every session',
     nestedEyebrow: (found: number, loaded: number) =>
-      `subdirectory CLAUDE.md — ${found} found, ${loaded} ever loaded`,
-    nestedSummary: 'Pulled in the first time Claude touches a file under them — never all at once.',
+      `loaded on demand — ${found} found, ${loaded} ever loaded`,
+    nestedSummary:
+      'Subdirectory CLAUDE.md and AGENTS.md files, and rules with paths: — each pulled in the first time Claude touches a file it covers, never all at once.',
+    skippedEyebrow: 'on disk, but kept out',
+    agentsMode: (mode: string) =>
+      `"Project instructions" setting: ${mode}. ${
+        mode === 'claude-md-or-agents-md'
+          ? 'AGENTS.md is read only where no CLAUDE.md is in reach.'
+          : mode === 'claude-md-and-agents-md'
+            ? 'AGENTS.md is read alongside CLAUDE.md.'
+            : mode === 'claude-md'
+              ? 'AGENTS.md is never read.'
+              : 'Only your organisation’s files are loaded.'
+      }`,
     nestedTotal: (tokens: number) => `≈${tokens} tok in total`,
     truncated: 'The walk stopped at its file cap — there may be more further down.',
     // What the server says about a file, keyed by the English it sends.
     labels: {
       'managed settings': 'managed settings',
+      'managed CLAUDE.md': 'managed CLAUDE.md',
       'auto-memory index (MEMORY.md)': 'auto-memory index (MEMORY.md)',
-    },
+    } as Record<string, string>,
     notes: {
       'exists but is empty, so nothing is injected from it':
         'exists but is empty, so nothing is injected from it',
@@ -442,13 +467,36 @@ export const en = {
         'pushed by your organisation — read it to see what it enforces',
       'nothing pushed by an organisation on this machine':
         'nothing pushed by an organisation on this machine',
-      'loaded whole on every session; the individual memories are recalled as needed':
-        'loaded whole on every session; the individual memories are recalled as needed',
+      'your organisation’s instructions, loaded first and never excludable':
+        'your organisation’s instructions, loaded first and never excludable',
+      'your organisation’s instructions, set in its pushed settings':
+        'your organisation’s instructions, set in its pushed settings',
+      'kept out: the "Project instructions" setting loads managed files only':
+        'kept out: the "Project instructions" setting loads managed files only',
+      'kept out by claudeMdExcludes': 'kept out by claudeMdExcludes',
+      'over 40,000 characters: on a 200K window Claude is only given its start':
+        'over 40,000 characters: on a 200K window Claude is only given its start',
+      'loaded when Claude reads or edits a file matching its paths':
+        'loaded when Claude reads or edits a file matching its paths',
+      'your rule, for every project': 'your rule, for every project',
+      'a rule of this repository, loaded with every session':
+        'a rule of this repository, loaded with every session',
+      'its first 200 lines or 25 KB load on every session; the memories themselves as needed':
+        'its first 200 lines or 25 KB load on every session; the memories themselves as needed',
+      'read alongside CLAUDE.md, as the "Project instructions" setting asks':
+        'read alongside CLAUDE.md, as the "Project instructions" setting asks',
+      'read because no CLAUDE.md is in reach': 'read because no CLAUDE.md is in reach',
+      'not read: a CLAUDE.md is in reach, and AGENTS.md only stands in for a missing one':
+        'not read: a CLAUDE.md is in reach, and AGENTS.md only stands in for a missing one',
+      'not read: the "Project instructions" setting leaves AGENTS.md out':
+        'not read: the "Project instructions" setting leaves AGENTS.md out',
+      'from a folder above this project': 'from a folder above this project',
       'the repository’s own instructions': 'the repository’s own instructions',
       'yours, not committed': 'yours, not committed',
-      'read in place of the missing CLAUDE.md': 'read in place of the missing CLAUDE.md',
+      'not read: a CLAUDE.md sits beside it': 'not read: a CLAUDE.md sits beside it',
       'pulled in by an @import': 'pulled in by an @import',
-    },
+      'pulled in by an @import, inside an import': 'pulled in by an @import, inside an import',
+    } as Record<string, string>,
   },
 
   fix: {
@@ -464,6 +512,8 @@ export const en = {
         'A file has no line in MEMORY.md, so it is only ever recalled by luck. Add one line to the index.',
       'dead-index':
         'A line in MEMORY.md points at a file that is gone. Remove the line, or point it at the renamed file.',
+      'index-cut':
+        'MEMORY.md is over its load cap — 200 lines or 25 KB — so the lines past it never reach a session. Tighten the hooks or merge entries until it fits.',
       'no-frontmatter':
         'A file opens with no `---` block, so it has no name to be linked by, no description to be recalled by and no type. Add one.',
       'no-name':
@@ -529,6 +579,8 @@ export const en = {
             `- \`${one.file}\`: no type. Add \`metadata:\` with a \`type:\` under it, chosen from user, feedback, project or reference by what the file holds.`,
           'unknown-type': (one) =>
             `- \`${one.file}\`: type ${JSON.stringify(one.detail)} is not one of user, feedback, project or reference. Pick the closest by what the file holds.`,
+          'index-cut': (one) =>
+            `- \`${one.file}\`: only ${one.detail} lines are loaded — Claude Code reads the first 200 lines or 25 KB and drops the rest. Shorten it to fit under both: one short line per memory, hooks trimmed, duplicates merged. Do not delete any memory file.`,
         }
         for (const one of p.shape)
           lines.push(say[one.kind]?.(one) ?? `- \`${one.file}\`: ${one.kind}`)
@@ -583,6 +635,7 @@ export const en = {
       prompt_snapshot: 'System prompt',
       output_style_instructions: 'Output style',
       instructions: 'CLAUDE.md & memory index',
+      project_context: 'Project',
       nested_memory: 'Nested CLAUDE.md',
       hook_additional_context: 'Hook-injected context',
       tool_schemas: 'Tool schemas',
