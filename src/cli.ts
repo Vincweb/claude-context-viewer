@@ -148,6 +148,8 @@ export const run = (argv = process.argv.slice(2)): number | null | Promise<numbe
   return null
 }
 
+// An exit code rather than process.exit(): exiting at once cuts off output still being written to
+// a pipe, and a long --json report is exactly that.
 const code = run()
-if (code instanceof Promise) void code.then((done) => process.exit(done))
-else if (code !== null) process.exit(code)
+if (code instanceof Promise) void code.then((done) => (process.exitCode = done))
+else if (code !== null) process.exitCode = code
