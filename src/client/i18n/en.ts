@@ -208,7 +208,7 @@ export const en = {
       folder: 'one folder per working directory — its path, every separator turned into a dash',
       transcript: 'one transcript per session; this is what the tool reads',
       memoryDir: 'the auto-memory of that project',
-      index: 'the index, loaded whole at the start of every session',
+      index: 'the index — its first 200 lines or 25 KB load at the start of every session',
       memoryFile: 'one memory per file, recalled when it looks relevant',
       worktree: 'a git worktree: its own transcripts, but the memory of the checkout it came from',
       temporary: 'a headless run: a throwaway directory per invocation, hidden by default',

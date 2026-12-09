@@ -209,7 +209,7 @@ export const fr: Strings = {
         'un dossier par répertoire de travail — son chemin, chaque séparateur devenu un tiret',
       transcript: 'une transcription par session ; c’est ce que l’outil lit',
       memoryDir: 'la mémoire automatique de ce projet',
-      index: 'l’index, chargé en entier au début de chaque session',
+      index: 'l’index — ses 200 premières lignes ou 25 Ko sont chargés au début de chaque session',
       memoryFile: 'une mémoire par fichier, rappelée quand elle semble pertinente',
       worktree: 'un worktree git : ses propres transcriptions, mais la mémoire du dépôt d’origine',
       temporary:
