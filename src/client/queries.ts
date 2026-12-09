@@ -8,6 +8,7 @@ import {
   fetchProject,
   fetchProjects,
   fetchSession,
+  fetchWorktreesGit,
 } from './api'
 
 /**
@@ -66,4 +67,13 @@ export const useSession = (home: string, slug: string, id: string) =>
     queryKey: ['session', home, slug, id],
     queryFn: () => fetchSession(home, slug, id),
     enabled: !!slug && !!id,
+  })
+
+/** A git status per worktree: seconds, not milliseconds, so held a while once read. */
+export const useWorktreesGit = (home: string, enabled: boolean) =>
+  useQuery({
+    queryKey: ['git', home],
+    queryFn: () => fetchWorktreesGit(home),
+    staleTime: 60_000,
+    enabled: enabled && !!home,
   })

@@ -1,4 +1,5 @@
 import type { FixContext } from '../fixPrompt'
+import type { WorktreeGit } from '../../shared/types'
 import type { DeleteContext } from '../deletePrompt'
 import type { Strings } from './en'
 
@@ -383,6 +384,21 @@ export const fr: Strings = {
     },
   },
 
+  git: {
+    safe: 'supprimable sans risque',
+    unknown: 'état git inconnu',
+    changes: (n: number) => `${n} fichier${n > 1 ? 's' : ''} modifié${n > 1 ? 's' : ''}`,
+    unpushed: (n: number) => `${n} commit${n > 1 ? 's' : ''} non poussé${n > 1 ? 's' : ''}`,
+    detail: (state: WorktreeGit) =>
+      [
+        state.detached ? 'HEAD détaché' : `branche ${state.branch ?? '?'}`,
+        `${state.changed ?? '?'} modifié(s), ${state.untracked ?? '?'} non suivi(s)`,
+        `${state.unpushed ?? '?'} commit(s) sur aucune branche distante`,
+        state.safe
+          ? 'Rien ne serait perdu en supprimant ce worktree.'
+          : 'Supprimer ce worktree perdrait ce qui précède.',
+      ].join(' · '),
+  },
   memory: {
     origin: {
       written: (when: string | null) => (when ? `Écrite (${when}) par` : 'Écrite par'),

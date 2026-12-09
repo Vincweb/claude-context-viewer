@@ -7,6 +7,7 @@ import type {
   ProjectPayload,
   ProjectsPayload,
   SessionPayload,
+  WorktreesGitPayload,
 } from '../shared/types'
 
 /** What the server says went wrong, when it is the one answering. */
@@ -51,3 +52,7 @@ export const fetchLinkedFile = (home: string, slug: string, from: string, href: 
 
 export const fetchSession = (home: string, slug: string, id: string) =>
   get<SessionPayload>(`/api/session?${query({ home, slug, id })}`)
+
+/** Runs git in every worktree still on disk, so it is asked for only where it is shown. */
+export const fetchWorktreesGit = (home: string) =>
+  get<WorktreesGitPayload>(`/api/git?${query({ home })}`)

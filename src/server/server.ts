@@ -1,8 +1,10 @@
 import http from 'http'
 import path from 'path'
+import type { WorktreeGit } from '../shared/types'
 import { openInBrowser, pageUrl } from './browser'
 import { readProjectExtras } from './extras'
 import { readLinkedFile } from './files'
+import { readWorktreesGit } from './git'
 import { checkHome, discoverHomes } from './homes'
 import { isAllowedHost } from './host'
 import { defaultHome, resolveHome } from './paths'
@@ -70,6 +72,7 @@ const HOME_ROUTES = [
   '/api/file',
   '/api/extras',
   '/api/watch',
+  '/api/git',
 ]
 
 export const serveContextViewer = ({
@@ -191,6 +194,25 @@ export const serveContextViewer = ({
             clearInterval(ping)
             stop()
           })
+          return
+        }
+
+        if (url.pathname === '/api/git') {
+          // Only directories the scan itself read from a transcript: nothing from the URL reaches
+          // git but the Claude folder, and only worktrees still on disk are asked about.
+          const worktrees = scanProjects(home).filter(
+            (project) => project.isWorktree && project.cwdExists && project.cwd,
+          )
+          readWorktreesGit(worktrees.map((project) => project.cwd ?? ''))
+            .then((states) => {
+              const bySlug: Record<string, WorktreeGit> = {}
+              for (const project of worktrees) {
+                const state = project.cwd ? states[project.cwd] : undefined
+                if (state) bySlug[project.slug] = state
+              }
+              json(response, { home, worktrees: bySlug })
+            })
+            .catch((error: unknown) => json(response, { error: String(error) }, 500))
           return
         }
 

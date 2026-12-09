@@ -46,6 +46,26 @@ export type ProjectSummary = {
   isTransient: boolean
 }
 
+/** What removing a worktree would lose, as git sees it. Null where git could not say. */
+export type WorktreeGit = {
+  branch: string | null
+  detached: boolean
+  /** Tracked files with changes, staged or not. */
+  changed: number | null
+  untracked: number | null
+  /** Commits reachable from HEAD that are on no remote branch. */
+  unpushed: number | null
+  lastCommit: string | null
+  /** Nothing changed, nothing untracked, nothing unpushed — and git answered all three. */
+  safe: boolean
+}
+
+/** Git state of every worktree still on disk, keyed by project folder. */
+export type WorktreesGitPayload = {
+  home: string
+  worktrees: Record<string, WorktreeGit>
+}
+
 export type ProjectsPayload = {
   home: string
   version: string
