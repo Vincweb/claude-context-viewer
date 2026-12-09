@@ -236,6 +236,8 @@ export const fr: Strings = {
       'Mettre en pause les mises à jour : les changements sur le disque sont comptés, mais la page reste telle quelle',
     resumeHint: (n: number) =>
       `Reprendre les mises à jour${n > 0 ? ` et intégrer ${n} dossier${n > 1 ? 's' : ''} modifié${n > 1 ? 's' : ''}` : ''}`,
+    worktreeGone: 'worktree supprimé',
+    folderGone: 'dossier supprimé',
     update: 'Mettre à jour',
     upToDate: 'À jour',
     upToDateHint: 'Rien n’a changé sur le disque depuis la lecture.',

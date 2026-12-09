@@ -232,6 +232,13 @@ export const ProjectsView = ({ home, watch }: { home: string; watch: Watch }) =>
                         </Link>
                         {tie && project.isWorktree && <Badge>{t.ui.worktree}</Badge>}
                         {project.isTransient && <Badge>{t.projects.temporary}</Badge>}
+                        {/* Its sessions are still here, but the folder they ran in is not: a
+                            worktree removed after its branch merged, or a repository moved. */}
+                        {project.cwd && !project.cwdExists && (
+                          <Badge tone="warn">
+                            {project.isWorktree ? t.projects.worktreeGone : t.projects.folderGone}
+                          </Badge>
+                        )}
                       </span>
                       <span className="block truncate">
                         <Mono>
