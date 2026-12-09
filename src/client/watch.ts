@@ -12,12 +12,27 @@ export const APPLY_AFTER_MS = 9000
 /** Keys that describe one project folder, and so go stale together when its files change. */
 const PER_PROJECT = ['project', 'instructions', 'extras', 'session']
 
+/** Kept across reloads: a pause asked for is meant to hold until it is lifted. */
+const PAUSE_KEY = 'claude-context-viewer:paused'
+
+const readPaused = () => {
+  try {
+    return window.localStorage.getItem(PAUSE_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
 export type Watch = {
   status: WatchStatus
   /** Project folders changed since the last update, waiting to be taken in. */
   pending: number
   /** Take them in now, ahead of the bar. */
   apply: () => void
+  /** Changes are still counted, but nothing is taken in until asked for or resumed. */
+  paused: boolean
+  /** Pause, or resume — which takes in whatever waited meanwhile. */
+  togglePause: () => void
 }
 
 /**
@@ -34,8 +49,11 @@ export const useWatch = (home: string): Watch => {
   const client = useQueryClient()
   const [status, setStatus] = useState<WatchStatus>('connecting')
   const [pending, setPending] = useState(0)
+  const [paused, setPaused] = useState(readPaused)
   const slugs = useRef(new Set<string>())
   const timer = useRef<number | null>(null)
+  // Read by the stream's handler, which is set up once per folder rather than per render.
+  const pausedRef = useRef(paused)
 
   const apply = useCallback(() => {
     if (timer.current !== null) {
@@ -59,6 +77,24 @@ export const useWatch = (home: string): Watch => {
   const latest = useRef(apply)
   useEffect(() => {
     latest.current = apply
+  }, [apply])
+
+  const togglePause = useCallback(() => {
+    const next = !pausedRef.current
+    pausedRef.current = next
+    setPaused(next)
+    try {
+      window.localStorage.setItem(PAUSE_KEY, next ? '1' : '0')
+    } catch {
+      // A browser that keeps nothing still pauses this page; it only forgets on reload.
+    }
+    // Pausing stops a countdown already running; resuming catches up at once, since whatever
+    // waited has waited long enough.
+    if (next && timer.current !== null) {
+      window.clearTimeout(timer.current)
+      timer.current = null
+    }
+    if (!next) apply()
   }, [apply])
 
   useEffect(() => {
@@ -95,7 +131,8 @@ export const useWatch = (home: string): Watch => {
       setPending(batch.size)
       // Later changes join the batch rather than pushing the bar back: a folder written to every
       // few seconds would otherwise hold the page at arm's length for as long as the work lasts.
-      if (timer.current === null)
+      // Paused, the change is only counted: the page stays as it is until resumed or asked.
+      if (timer.current === null && !pausedRef.current)
         timer.current = window.setTimeout(() => {
           timer.current = null
           latest.current()
@@ -118,5 +155,5 @@ export const useWatch = (home: string): Watch => {
   }, [home])
 
   // Reported as off on the picker, where no folder is named, whatever the last connection did.
-  return { status: home ? status : 'off', pending, apply }
+  return { status: home ? status : 'off', pending, apply, paused, togglePause }
 }

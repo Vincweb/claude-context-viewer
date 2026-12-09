@@ -20,7 +20,12 @@ export const UpdateButton = ({ watch }: { watch: Watch }) => {
 
   useEffect(() => {
     const element = bar.current
-    if (!element || !waiting || window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+    if (
+      !element ||
+      !waiting ||
+      watch.paused ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    )
       return
     const filling = element.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], {
       duration: APPLY_AFTER_MS,
@@ -28,7 +33,7 @@ export const UpdateButton = ({ watch }: { watch: Watch }) => {
       fill: 'forwards',
     })
     return () => filling.cancel()
-  }, [waiting])
+  }, [waiting, watch.paused])
 
   return (
     <button
@@ -46,7 +51,7 @@ export const UpdateButton = ({ watch }: { watch: Watch }) => {
       }
       className="relative shrink-0 overflow-hidden rounded-lg border border-line bg-panel px-2.5 py-1.5 leading-5 transition-colors not-disabled:hover:border-line-strong disabled:text-faint"
     >
-      {waiting && (
+      {waiting && !watch.paused && (
         <span
           ref={bar}
           aria-hidden
