@@ -1,10 +1,10 @@
 import http from 'http'
 import path from 'path'
-import type { WorktreeGit } from '../shared/types'
 import { openInBrowser, pageUrl } from './browser'
 import { readProjectExtras } from './extras'
+import { findCleanup } from './cleanup'
 import { readLinkedFile } from './files'
-import { readWorktreesGit } from './git'
+import { readProjectsGit } from './git'
 import { checkHome, discoverHomes } from './homes'
 import { isAllowedHost } from './host'
 import { defaultHome, resolveHome } from './paths'
@@ -73,6 +73,7 @@ const HOME_ROUTES = [
   '/api/extras',
   '/api/watch',
   '/api/git',
+  '/api/cleanup',
 ]
 
 export const serveContextViewer = ({
@@ -198,20 +199,16 @@ export const serveContextViewer = ({
         }
 
         if (url.pathname === '/api/git') {
-          // Only directories the scan itself read from a transcript: nothing from the URL reaches
-          // git but the Claude folder, and only worktrees still on disk are asked about.
-          const worktrees = scanProjects(home).filter(
-            (project) => project.isWorktree && project.cwdExists && project.cwd,
-          )
-          readWorktreesGit(worktrees.map((project) => project.cwd ?? ''))
-            .then((states) => {
-              const bySlug: Record<string, WorktreeGit> = {}
-              for (const project of worktrees) {
-                const state = project.cwd ? states[project.cwd] : undefined
-                if (state) bySlug[project.slug] = state
-              }
-              json(response, { home, worktrees: bySlug })
-            })
+          readProjectsGit(scanProjects(home))
+            .then((worktrees) => json(response, { home, worktrees }))
+            .catch((error: unknown) => json(response, { error: String(error) }, 500))
+          return
+        }
+
+        if (url.pathname === '/api/cleanup') {
+          const projects = scanProjects(home)
+          readProjectsGit(projects)
+            .then((git) => json(response, { home, findings: findCleanup(home, projects, git) }))
             .catch((error: unknown) => json(response, { error: String(error) }, 500))
           return
         }

@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { Footer } from './components/Footer'
 import { Header } from './components/Header'
 import { ProjectView } from './components/ProjectView'
+import { CleanupView } from './components/CleanupView'
 import { ProjectsView } from './components/ProjectsView'
 import { SessionView } from './components/SessionView'
 import { Welcome } from './components/Welcome'
@@ -29,6 +30,7 @@ export const App = () => {
         {view === 'welcome' && <Welcome />}
         {view === 'projects' && <ProjectsView home={route.home} watch={watch} />}
         {view === 'project' && <ProjectView home={route.home} slug={route.slug} />}
+        {view === 'cleanup' && <CleanupView home={route.home} />}
         {view === 'session' && <SessionView home={route.home} slug={route.slug} id={route.id} />}
       </main>
       <Footer />

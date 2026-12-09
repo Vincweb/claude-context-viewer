@@ -1,8 +1,8 @@
 import { useSyncExternalStore } from 'react'
-import { PROJECTS_PATH, PROJECT_PATH, SESSION_PATH } from '../shared/routes'
+import { CLEANUP_PATH, PROJECTS_PATH, PROJECT_PATH, SESSION_PATH } from '../shared/routes'
 
 export type Route = {
-  view: 'welcome' | 'projects' | 'project' | 'session'
+  view: 'welcome' | 'projects' | 'project' | 'session' | 'cleanup'
   /** The Claude folder the URL carries; empty on the picker. */
   home: string
   slug: string
@@ -19,7 +19,9 @@ const parse = (): Route => {
         ? 'project'
         : pathname === PROJECTS_PATH
           ? 'projects'
-          : 'welcome'
+          : pathname === CLEANUP_PATH
+            ? 'cleanup'
+            : 'welcome'
   return {
     view,
     home: url.searchParams.get('home') ?? '',

@@ -1,5 +1,5 @@
 import { execFile } from 'child_process'
-import type { WorktreeGit } from '../shared/types'
+import type { ProjectSummary, WorktreeGit } from '../shared/types'
 
 /** One git call can hang on a network filesystem or a huge tree; none is worth waiting longer. */
 const GIT_TIMEOUT_MS = 8000
@@ -63,4 +63,21 @@ export const readWorktreesGit = async (dirs: string[]) => {
   }
   await Promise.all(Array.from({ length: CONCURRENCY }, worker))
   return result
+}
+
+/**
+ * The git state of every worktree in a scan still on disk, keyed by project folder. Only
+ * directories the scan read from a transcript reach git; nothing comes from the URL.
+ */
+export const readProjectsGit = async (projects: ProjectSummary[]) => {
+  const worktrees = projects.filter(
+    (project) => project.isWorktree && project.cwdExists && project.cwd,
+  )
+  const states = await readWorktreesGit(worktrees.map((project) => project.cwd ?? ''))
+  const bySlug: Record<string, WorktreeGit> = {}
+  for (const project of worktrees) {
+    const state = project.cwd ? states[project.cwd] : undefined
+    if (state) bySlug[project.slug] = state
+  }
+  return bySlug
 }

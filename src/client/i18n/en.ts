@@ -1,5 +1,5 @@
 import type { FixContext } from '../fixPrompt'
-import type { WorktreeGit } from '../../shared/types'
+import type { CleanupFinding, WorktreeGit } from '../../shared/types'
 import type { DeleteContext } from '../deletePrompt'
 
 /**
@@ -10,6 +10,7 @@ export const en = {
   locale: 'en-GB',
 
   titles: {
+    cleanup: 'Cleanup — claude-context',
     welcome: 'claude-context — every layer a session loads',
     projects: 'Projects — claude-context',
     project: 'Project — claude-context',
@@ -18,6 +19,7 @@ export const en = {
 
   header: {
     project: 'project',
+    cleanup: 'cleanup',
     changeFolder: 'change folder',
   },
 
@@ -377,6 +379,77 @@ export const en = {
     },
   },
 
+  cleanup: {
+    title: 'Cleanup',
+    intro:
+      'What in this Claude folder is probably no longer needed. Each item is a suggestion: untick what you keep, then paste the prompt into Claude Code. This page moves and deletes nothing itself.',
+    loading: 'Looking for leftovers…',
+    none: 'Nothing to tidy: every folder has a directory, a session or a memory in use.',
+    entry: 'Cleanup',
+    kinds: {
+      empty: {
+        title: 'Empty folders',
+        text: 'No session and no memory: nothing is lost.',
+      },
+      'worktree-gone': {
+        title: 'Removed worktrees',
+        text: 'The worktree is gone; only its transcripts are left. Its memory lives with the checkout and is untouched.',
+      },
+      'folder-gone': {
+        title: 'Vanished directories',
+        text: 'The directory these sessions ran in is gone, and no other project looks like where it went.',
+      },
+      moved: {
+        title: 'Memory to move',
+        text: 'The directory is gone, but a project of the same name exists elsewhere: the memory belongs there.',
+      },
+      'duplicate-memory': {
+        title: 'Duplicated memory',
+        text: 'This folder mostly holds copies of another, newer one’s memories.',
+      },
+      'stale-worktree': {
+        title: 'Idle worktrees',
+        text: 'Still on disk, idle for more than two weeks, and git says nothing would be lost.',
+      },
+    },
+    to: 'to',
+    shared: (names: string[]) => `shared: ${names.join(', ')}`,
+    selected: (n: number) =>
+      n === 0 ? 'Nothing ticked' : n === 1 ? '1 item ticked' : `${n} items ticked`,
+    promptLabel: 'the prompt',
+    copy: 'Copy the prompt',
+    copied: 'Copied',
+    steps: 'Open a terminal, start Claude Code, paste the prompt:',
+    prompt: (home: string, findings: CleanupFinding[], day: string) => {
+      const folder = (slug: string) => `${home}/projects/${slug}`
+      const trash = `~/.Trash/claude-cleanup-${day}/`
+      const line = (one: CleanupFinding) => {
+        switch (one.kind) {
+          case 'empty':
+            return `- ${folder(one.slug)}: no session and no memory. Move it to the trash.`
+          case 'worktree-gone':
+            return `- ${folder(one.slug)}: transcripts of the worktree ${one.cwd ?? ''}, which is gone. Its memory lives with the checkout. Move the folder to the trash.`
+          case 'folder-gone':
+            return `- ${folder(one.slug)}: the directory ${one.cwd ?? '(unknown)'} is gone.${one.memoryFiles > 0 ? ` It holds ${one.memoryFiles} memory file(s): read them and tell me if any is worth keeping before moving it.` : ''} Move it to the trash.`
+          case 'moved':
+            return `- ${folder(one.slug)}: the directory ${one.cwd ?? '(unknown)'} is gone; the same repository seems to be ${one.target?.cwd ?? ''} (${folder(one.target?.slug ?? '')}). Move its ${one.memoryFiles} memory file(s) into ${folder(one.target?.slug ?? '')}/memory/: copy the missing files, keep the newer of any present on both sides, add the missing lines to MEMORY.md and fix paths naming the old location. Then move ${folder(one.slug)} to the trash.`
+          case 'duplicate-memory':
+            return `- ${folder(one.slug)}/memory: copies of the newer memories in ${folder(one.target?.slug ?? '')} (shared: ${one.shared.join(', ')}). Compare the shared files, carry over what the other lacks, then move ${one.sessions > 0 ? 'this memory/ folder' : `the folder ${folder(one.slug)}, which has no session,`} to the trash.`
+          case 'stale-worktree':
+            return `- ${one.cwd ?? ''}: idle worktree, no change and no commit missing from the remotes. Check again with git status and git rev-list HEAD --not --remotes, remove it with git worktree remove (no --force) from its repository, then move ${folder(one.slug)} to the trash.`
+        }
+      }
+      return [
+        `Tidy up the Claude Code folder ${home}.`,
+        '',
+        `Before each step, check the situation is still as described and show me what you are about to do. Delete nothing for good: "move to the trash" means move into ${trash}.`,
+        '',
+        ...findings.map(line),
+        '',
+        'End with a summary of what was done and what was left, and why.',
+      ].join('\n')
+    },
+  },
   git: {
     safe: 'safe to remove',
     unknown: 'git state unknown',

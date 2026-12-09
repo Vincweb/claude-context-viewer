@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { WELCOME_PATH, projectPath } from '../../shared/routes'
+import { WELCOME_PATH, cleanupPath, projectPath } from '../../shared/routes'
 import type { ProjectSummary } from '../../shared/types'
 import { cx } from '../cx'
 import { bytes, useWhen } from '../format'
@@ -163,6 +163,12 @@ export const ProjectsView = ({ home, watch }: { home: string; watch: Watch }) =>
               transient === 0 && 'ml-auto',
             )}
           />
+          <Link
+            to={cleanupPath(home)}
+            className="shrink-0 rounded-lg border border-line bg-panel px-2.5 py-1.5 leading-5 whitespace-nowrap !text-muted no-underline transition-colors hover:border-line-strong"
+          >
+            {t.cleanup.entry}
+          </Link>
           <PauseButton watch={watch} />
           <UpdateButton watch={watch} />
         </div>

@@ -1,4 +1,4 @@
-import { WELCOME_PATH, projectPath, projectsPath } from '../../shared/routes'
+import { WELCOME_PATH, cleanupPath, projectPath, projectsPath } from '../../shared/routes'
 import { useT } from '../i18n'
 import type { Route } from '../router'
 import { Logo } from './Logo'
@@ -30,6 +30,14 @@ export const Header = ({ route }: { route: Route }) => {
             <Link to={projectsPath(route.home)} className="truncate font-mono text-[12px]">
               {shortHome(route.home)}
             </Link>
+            {route.view === 'cleanup' && (
+              <>
+                <span aria-hidden className="text-faint">
+                  /
+                </span>
+                <Link to={cleanupPath(route.home)}>{t.header.cleanup}</Link>
+              </>
+            )}
             {route.view === 'session' && (
               <>
                 <span aria-hidden className="text-faint">

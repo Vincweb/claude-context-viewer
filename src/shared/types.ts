@@ -66,6 +66,36 @@ export type WorktreesGitPayload = {
   worktrees: Record<string, WorktreeGit>
 }
 
+/**
+ * Something in a Claude folder that is probably no longer needed.
+ * - `empty`: no session and no memory.
+ * - `worktree-gone`: a worktree removed from disk; only its transcripts are left, its memory
+ *   lives with the checkout.
+ * - `folder-gone`: a directory that is gone, with no other project to take its memory.
+ * - `moved`: a directory that is gone, whose memory belongs with `target`, the same repository
+ *   at its new path.
+ * - `duplicate-memory`: this folder's memories are mostly copies of `target`'s, which is newer.
+ * - `stale-worktree`: a worktree still on disk, untouched for weeks, that git says is safe.
+ */
+export type CleanupFinding = {
+  kind: 'empty' | 'worktree-gone' | 'folder-gone' | 'moved' | 'duplicate-memory' | 'stale-worktree'
+  slug: string
+  cwd: string | null
+  label: string
+  sessions: number
+  memoryFiles: number
+  bytes: number
+  lastActive: string | null
+  target: { slug: string; cwd: string | null } | null
+  /** For `duplicate-memory`: the memory names both folders hold. */
+  shared: string[]
+}
+
+export type CleanupPayload = {
+  home: string
+  findings: CleanupFinding[]
+}
+
 export type ProjectsPayload = {
   home: string
   version: string

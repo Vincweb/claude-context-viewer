@@ -9,6 +9,7 @@ import {
   fetchProjects,
   fetchSession,
   fetchWorktreesGit,
+  fetchCleanup,
 } from './api'
 
 /**
@@ -77,3 +78,6 @@ export const useWorktreesGit = (home: string, enabled: boolean) =>
     staleTime: 60_000,
     enabled: enabled && !!home,
   })
+
+export const useCleanup = (home: string) =>
+  useQuery({ queryKey: ['cleanup', home], queryFn: () => fetchCleanup(home), enabled: !!home })

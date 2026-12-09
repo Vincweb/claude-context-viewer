@@ -8,6 +8,7 @@ import type {
   ProjectsPayload,
   SessionPayload,
   WorktreesGitPayload,
+  CleanupPayload,
 } from '../shared/types'
 
 /** What the server says went wrong, when it is the one answering. */
@@ -56,3 +57,6 @@ export const fetchSession = (home: string, slug: string, id: string) =>
 /** Runs git in every worktree still on disk, so it is asked for only where it is shown. */
 export const fetchWorktreesGit = (home: string) =>
   get<WorktreesGitPayload>(`/api/git?${query({ home })}`)
+
+/** What is probably no longer needed; runs git in every worktree, so only on its own page. */
+export const fetchCleanup = (home: string) => get<CleanupPayload>(`/api/cleanup?${query({ home })}`)

@@ -1,5 +1,5 @@
 import type { FixContext } from '../fixPrompt'
-import type { WorktreeGit } from '../../shared/types'
+import type { CleanupFinding, WorktreeGit } from '../../shared/types'
 import type { DeleteContext } from '../deletePrompt'
 import type { Strings } from './en'
 
@@ -7,6 +7,7 @@ export const fr: Strings = {
   locale: 'fr-FR',
 
   titles: {
+    cleanup: 'Ménage — claude-context',
     welcome: 'claude-context — chaque couche qu’une session charge',
     projects: 'Projets — claude-context',
     project: 'Projet — claude-context',
@@ -15,6 +16,7 @@ export const fr: Strings = {
 
   header: {
     project: 'projet',
+    cleanup: 'ménage',
     changeFolder: 'changer de dossier',
   },
 
@@ -384,6 +386,77 @@ export const fr: Strings = {
     },
   },
 
+  cleanup: {
+    title: 'Ménage',
+    intro:
+      'Ce qui, dans ce dossier Claude, ne sert probablement plus. Chaque point est une suggestion : décochez ce que vous gardez, puis collez le prompt dans Claude Code. Cette page ne déplace et ne supprime rien elle-même.',
+    loading: 'Recherche de ce qui traîne…',
+    none: 'Rien à ranger : chaque dossier a un répertoire, une session ou une mémoire qui sert.',
+    entry: 'Ménage',
+    kinds: {
+      empty: {
+        title: 'Dossiers vides',
+        text: 'Ni session ni mémoire : rien ne s’y perd.',
+      },
+      'worktree-gone': {
+        title: 'Worktrees supprimés',
+        text: 'Le worktree n’existe plus ; il ne reste que ses transcriptions. Sa mémoire est dans le dépôt principal et n’est pas touchée.',
+      },
+      'folder-gone': {
+        title: 'Répertoires disparus',
+        text: 'Le répertoire de ces sessions n’existe plus, et aucun autre projet ne semble en être la suite.',
+      },
+      moved: {
+        title: 'Mémoire à migrer',
+        text: 'Le répertoire n’existe plus, mais un projet du même nom existe ailleurs : sa mémoire y a sa place.',
+      },
+      'duplicate-memory': {
+        title: 'Mémoires en double',
+        text: 'Ce dossier tient surtout des copies des mémoires d’un autre, plus récent.',
+      },
+      'stale-worktree': {
+        title: 'Worktrees inactifs',
+        text: 'Toujours sur le disque, inactifs depuis plus de deux semaines, et git dit que rien ne serait perdu.',
+      },
+    },
+    to: 'vers',
+    shared: (names: string[]) => `en commun : ${names.join(', ')}`,
+    selected: (n: number) =>
+      n === 0 ? 'Rien de coché' : n === 1 ? '1 point coché' : `${n} points cochés`,
+    promptLabel: 'le prompt',
+    copy: 'Copier le prompt',
+    copied: 'Copié',
+    steps: 'Ouvrez un terminal, lancez Claude Code, collez le prompt :',
+    prompt: (home: string, findings: CleanupFinding[], day: string) => {
+      const folder = (slug: string) => `${home}/projects/${slug}`
+      const trash = `~/.Trash/claude-cleanup-${day}/`
+      const line = (one: CleanupFinding) => {
+        switch (one.kind) {
+          case 'empty':
+            return `- ${folder(one.slug)} : dossier sans session ni mémoire. Mets-le à la corbeille.`
+          case 'worktree-gone':
+            return `- ${folder(one.slug)} : transcriptions du worktree ${one.cwd ?? ''}, qui n’existe plus. Sa mémoire est dans le dépôt principal. Mets le dossier à la corbeille.`
+          case 'folder-gone':
+            return `- ${folder(one.slug)} : le répertoire ${one.cwd ?? '(inconnu)'} n’existe plus.${one.memoryFiles > 0 ? ` Il garde ${one.memoryFiles} mémoire(s) : lis-les et dis-moi si l’une mérite d’être gardée avant de le déplacer.` : ''} Mets-le à la corbeille.`
+          case 'moved':
+            return `- ${folder(one.slug)} : le répertoire ${one.cwd ?? '(inconnu)'} n’existe plus ; le même dépôt semble être ${one.target?.cwd ?? ''} (${folder(one.target?.slug ?? '')}). Migre ses ${one.memoryFiles} mémoire(s) dans ${folder(one.target?.slug ?? '')}/memory/ : copie les fichiers absents, pour ceux présents des deux côtés garde le plus récent, ajoute les lignes manquantes à MEMORY.md et corrige les chemins qui citent l’ancien emplacement. Puis mets ${folder(one.slug)} à la corbeille.`
+          case 'duplicate-memory':
+            return `- ${folder(one.slug)}/memory : copies des mémoires de ${folder(one.target?.slug ?? '')}, plus récentes (en commun : ${one.shared.join(', ')}). Compare les fichiers communs, reporte dans l’autre ce qui manque, puis mets ${one.sessions > 0 ? 'ce dossier memory/' : `le dossier ${folder(one.slug)}, qui n’a pas de session,`} à la corbeille.`
+          case 'stale-worktree':
+            return `- ${one.cwd ?? ''} : worktree inactif, sans modification ni commit absent des remotes. Revérifie avec git status et git rev-list HEAD --not --remotes, supprime-le avec git worktree remove (sans --force) depuis son dépôt, puis mets ${folder(one.slug)} à la corbeille.`
+        }
+      }
+      return [
+        `Fais ce ménage dans le dossier Claude Code ${home}.`,
+        '',
+        `Avant chaque action, vérifie que la situation est toujours celle décrite et montre-moi ce que tu vas faire. Ne supprime rien définitivement : « mettre à la corbeille » veut dire déplacer dans ${trash}.`,
+        '',
+        ...findings.map(line),
+        '',
+        'Termine par un récapitulatif de ce qui a été fait et de ce qui a été laissé, et pourquoi.',
+      ].join('\n')
+    },
+  },
   git: {
     safe: 'supprimable sans risque',
     unknown: 'état git inconnu',
