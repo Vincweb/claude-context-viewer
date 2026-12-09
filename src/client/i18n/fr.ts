@@ -369,6 +369,7 @@ export const fr: Strings = {
     tabs: {
       instructions: 'Instructions',
       memory: 'Mémoire',
+      tools: 'Skills et agents',
       sessions: 'Sessions',
       files: 'Autres fichiers',
     },
@@ -469,6 +470,20 @@ export const fr: Strings = {
     total: (system: string, tools: string) =>
       `Prompt système ≈${system}, définitions d’outils ≈${tools}.`,
     noShape: 'La forme de la dernière requête n’a pas été enregistrée.',
+  },
+  inventory: {
+    loading: 'Inventaire des skills et des agents…',
+    intro: (n: number, total: string) =>
+      `${n} élément${n > 1 ? 's' : ''} qu’une session dans ce répertoire peut se voir proposer. Leurs descriptions sont dans le contexte dès le départ, ≈${total} en tout ; le reste n’est lu qu’à l’usage.`,
+    noAgentMemory: 'Aucune mémoire de sous-agent sur le disque.',
+    kinds: {
+      skill: 'Skills',
+      agent: 'Sous-agents',
+      command: 'Commandes',
+      style: 'Styles de sortie',
+      'agent-memory': 'Mémoire des sous-agents',
+    },
+    scopes: { user: 'utilisateur', project: 'dépôt', plugin: 'plugin' },
   },
   git: {
     safe: 'supprimable sans risque',

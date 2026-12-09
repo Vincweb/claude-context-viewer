@@ -9,6 +9,7 @@ import type {
   SessionPayload,
   WorktreesGitPayload,
   CleanupPayload,
+  InventoryPayload,
 } from '../shared/types'
 
 /** What the server says went wrong, when it is the one answering. */
@@ -60,3 +61,6 @@ export const fetchWorktreesGit = (home: string) =>
 
 /** What is probably no longer needed; runs git in every worktree, so only on its own page. */
 export const fetchCleanup = (home: string) => get<CleanupPayload>(`/api/cleanup?${query({ home })}`)
+
+export const fetchInventory = (home: string, slug: string) =>
+  get<InventoryPayload>(`/api/inventory?${query({ home, slug })}`)

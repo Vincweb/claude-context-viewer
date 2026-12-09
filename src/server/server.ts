@@ -4,6 +4,7 @@ import { openInBrowser, pageUrl } from './browser'
 import { readProjectExtras } from './extras'
 import { findCleanup } from './cleanup'
 import { readLinkedFile } from './files'
+import { readInventory } from './inventory'
 import { readProjectsGit } from './git'
 import { checkHome, discoverHomes } from './homes'
 import { isAllowedHost } from './host'
@@ -74,6 +75,7 @@ const HOME_ROUTES = [
   '/api/watch',
   '/api/git',
   '/api/cleanup',
+  '/api/inventory',
 ]
 
 export const serveContextViewer = ({
@@ -210,6 +212,11 @@ export const serveContextViewer = ({
           readProjectsGit(projects)
             .then((git) => json(response, { home, findings: findCleanup(home, projects, git) }))
             .catch((error: unknown) => json(response, { error: String(error) }, 500))
+          return
+        }
+
+        if (url.pathname === '/api/inventory') {
+          json(response, readInventory(home, projectCwd(home, slug)))
           return
         }
 

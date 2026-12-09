@@ -362,6 +362,7 @@ export const en = {
     tabs: {
       instructions: 'Instructions',
       memory: 'Memory',
+      tools: 'Skills & agents',
       sessions: 'Sessions',
       files: 'Other files',
     },
@@ -462,6 +463,20 @@ export const en = {
     total: (system: string, tools: string) =>
       `System prompt ≈${system}, tool definitions ≈${tools}.`,
     noShape: 'The shape of the last request was not recorded.',
+  },
+  inventory: {
+    loading: 'Listing skills and agents…',
+    intro: (n: number, total: string) =>
+      `${n} item${n > 1 ? 's' : ''} a session in this directory can be offered. Their descriptions are in context from the start, ≈${total} in all; the rest is read only when used.`,
+    noAgentMemory: 'No sub-agent memory on disk.',
+    kinds: {
+      skill: 'Skills',
+      agent: 'Sub-agents',
+      command: 'Commands',
+      style: 'Output styles',
+      'agent-memory': 'Sub-agent memory',
+    },
+    scopes: { user: 'user', project: 'repository', plugin: 'plugin' },
   },
   git: {
     safe: 'safe to remove',

@@ -96,6 +96,23 @@ export type CleanupPayload = {
   findings: CleanupFinding[]
 }
 
+/** One skill, sub-agent, command, output style or sub-agent memory folder on offer. */
+export type InventoryItem = {
+  kind: 'skill' | 'agent' | 'command' | 'style' | 'agent-memory'
+  scope: 'user' | 'project' | 'plugin'
+  /** The plugin it comes with, `name@marketplace`. */
+  plugin: string | null
+  name: string
+  description: string | null
+  descriptionChars: number
+  path: string
+}
+
+export type InventoryPayload = {
+  cwd: string | null
+  items: InventoryItem[]
+}
+
 export type ProjectsPayload = {
   home: string
   version: string

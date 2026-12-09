@@ -10,6 +10,7 @@ import { ExtrasPanel } from './ExtrasPanel'
 import { InstructionsPanel } from './InstructionsPanel'
 import { MemoryPanel } from './MemoryPanel'
 import { Modal } from './Modal'
+import { InventoryPanel } from './InventoryPanel'
 import { PromptBlock } from './PromptBlock'
 import {
   BackLink,
@@ -107,7 +108,7 @@ const RemoveDialog = ({
   )
 }
 
-const TABS = ['instructions', 'memory', 'sessions', 'files'] as const
+const TABS = ['instructions', 'memory', 'tools', 'sessions', 'files'] as const
 
 export const ProjectView = ({ home, slug }: { home: string; slug: string }) => {
   const t = useT()
@@ -197,6 +198,7 @@ export const ProjectView = ({ home, slug }: { home: string; slug: string }) => {
         {tab === 'memory' && (
           <MemoryPanel memory={data.memory} cwd={data.project?.cwd ?? null} home={home} />
         )}
+        {tab === 'tools' && <InventoryPanel home={home} slug={slug} active={tab === 'tools'} />}
         {tab === 'files' && <ExtrasPanel home={home} slug={slug} active={tab === 'files'} />}
         {tab === 'sessions' && (
           <div className="space-y-5">

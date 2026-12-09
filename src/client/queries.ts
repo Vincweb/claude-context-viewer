@@ -10,6 +10,7 @@ import {
   fetchSession,
   fetchWorktreesGit,
   fetchCleanup,
+  fetchInventory,
 } from './api'
 
 /**
@@ -81,3 +82,11 @@ export const useWorktreesGit = (home: string, enabled: boolean) =>
 
 export const useCleanup = (home: string) =>
   useQuery({ queryKey: ['cleanup', home], queryFn: () => fetchCleanup(home), enabled: !!home })
+
+/** A walk of the skill and agent folders, so it only runs when that tab is opened. */
+export const useInventory = (home: string, slug: string, enabled: boolean) =>
+  useQuery({
+    queryKey: ['inventory', home, slug],
+    queryFn: () => fetchInventory(home, slug),
+    enabled: enabled && !!slug,
+  })
