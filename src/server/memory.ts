@@ -9,7 +9,16 @@ import type { MemoryFile, MemoryIssue, MemoryReport } from '../shared/types'
  */
 const readFrontmatter = (raw: string) => {
   const match = /^---\r?\n([\s\S]*?)\r?\n---/.exec(raw)
-  if (!match?.[1]) return { name: null, description: null, kind: null, body: raw, head: null }
+  if (!match?.[1])
+    return {
+      name: null,
+      description: null,
+      kind: null,
+      origin: null,
+      modified: null,
+      body: raw,
+      head: null,
+    }
   const head = match[1]
   const scalar = (key: string) => {
     const found = new RegExp(`^\\s*${key}:\\s*(.+)$`, 'm').exec(head)
@@ -19,6 +28,8 @@ const readFrontmatter = (raw: string) => {
     name: scalar('name'),
     description: scalar('description'),
     kind: scalar('type'),
+    origin: scalar('originSessionId'),
+    modified: scalar('modified'),
     body: raw.slice(match[0].length).trim(),
     /** The frontmatter as written, which is the only way to see *where* a key sits. */
     head,
@@ -142,7 +153,7 @@ export const readMemory = (root: string | null, sharedWith: string | null = null
     .filter((name) => name !== indexFile)
     .map((name) => {
       const raw = fs.readFileSync(path.join(root, name), 'utf8')
-      const { name: slug, description, kind, body, head } = readFrontmatter(raw)
+      const { name: slug, description, kind, origin, modified, body, head } = readFrontmatter(raw)
       shape.push(...shapeIssues({ file: name, name: slug, description, kind, head }))
       return {
         file: name,
@@ -152,6 +163,18 @@ export const readMemory = (root: string | null, sharedWith: string | null = null
         chars: raw.length,
         links: linksIn(body),
         body,
+        // Only the id is known here; `scan` finds the session it names among the project folders.
+        origin: origin
+          ? {
+              sessionId: origin,
+              modified,
+              slug: null,
+              cwd: null,
+              cwdExists: false,
+              isWorktree: false,
+              title: null,
+            }
+          : null,
       }
     })
 

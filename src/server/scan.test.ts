@@ -245,3 +245,26 @@ test('a worktree is still tied when its memory record comes after a long opening
     fs.rmSync(path.join(home, 'projects', named), { recursive: true })
   }
 })
+
+test('a memory names the session that wrote it, found in whichever folder holds it', () => {
+  const memoryDir = path.join(home, 'projects', CHECKOUT, 'memory')
+  fs.writeFileSync(
+    path.join(memoryDir, 'two.md'),
+    `---\nname: two\nmetadata:\n  type: user\n  originSessionId: ${TREE}\n---\nbody\n`,
+  )
+  fs.writeFileSync(
+    path.join(memoryDir, 'three.md'),
+    '---\nname: three\nmetadata:\n  type: user\n  originSessionId: 00000000-dead-4000-8000-000000000000\n---\n',
+  )
+  try {
+    const files = readProjectMemory(home, CHECKOUT)?.files ?? []
+    const two = files.find((file) => file.file === 'two.md')
+    assert.equal(two?.origin?.slug, WORKTREE)
+    assert.equal(two?.origin?.isWorktree, true)
+    const three = files.find((file) => file.file === 'three.md')
+    assert.equal(three?.origin?.slug, null)
+  } finally {
+    fs.rmSync(path.join(memoryDir, 'two.md'))
+    fs.rmSync(path.join(memoryDir, 'three.md'))
+  }
+})

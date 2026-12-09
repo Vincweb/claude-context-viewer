@@ -377,6 +377,11 @@ export const en = {
   },
 
   memory: {
+    origin: {
+      written: (when: string | null) => (when ? `Written (${when}) by` : 'Written by'),
+      gone: (id: string) => `session ${id}, no longer on disk`,
+      from: 'from',
+    },
     issues: {
       'broken-link': 'points at a memory that does not exist',
       orphan: 'not listed in MEMORY.md — only recalled by luck',

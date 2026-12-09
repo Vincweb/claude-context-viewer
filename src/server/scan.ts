@@ -3,6 +3,8 @@ import path from 'path'
 import type {
   Compaction,
   LayerFold,
+  MemoryOrigin,
+  MemoryReport,
   ProjectSummary,
   SessionPayload,
   SessionSummary,
@@ -290,6 +292,52 @@ export const readSessions = (home: string, slug: string): SessionSummary[] | nul
  * slug when there is no session to ask.
  */
 export const readProjectMemory = (home: string, slug: string) => {
+  const report = readOwnMemory(home, slug)
+  return report ? withOrigins(home, report) : null
+}
+
+/**
+ * Finds the session each memory names as its writer. It is looked for in every project folder,
+ * because a memory owned by a checkout is as often written from one of its worktrees.
+ */
+const withOrigins = (home: string, report: MemoryReport): MemoryReport => {
+  const slugs = listSlugs(home)
+  const found = new Map<string, MemoryOrigin | null>()
+  const locate = (origin: MemoryOrigin): MemoryOrigin => {
+    if (!SESSION_FILE_ID.test(origin.sessionId)) return origin
+    if (!found.has(origin.sessionId)) {
+      const slug = slugs.find((one) =>
+        fs.existsSync(path.join(projectsHome(home), one, `${origin.sessionId}.jsonl`)),
+      )
+      if (!slug) found.set(origin.sessionId, null)
+      else {
+        const meta = peek(path.join(projectsHome(home), slug, `${origin.sessionId}.jsonl`))
+        const cwd = meta.cwd
+        found.set(origin.sessionId, {
+          ...origin,
+          slug,
+          cwd,
+          cwdExists: !!cwd && fs.existsSync(cwd),
+          isWorktree: looksLikeWorktree(cwd ?? slug),
+          title: meta.title ?? meta.firstPrompt,
+        })
+      }
+    }
+    const hit = found.get(origin.sessionId)
+    return hit ? { ...hit, modified: origin.modified } : origin
+  }
+  return {
+    ...report,
+    files: report.files.map((file) =>
+      file.origin ? { ...file, origin: locate(file.origin) } : file,
+    ),
+  }
+}
+
+/** A session id as it can appear in a file name; anything else is not looked up. */
+const SESSION_FILE_ID = /^[0-9a-fA-F-]{8,64}$/
+
+const readOwnMemory = (home: string, slug: string) => {
   const dir = resolveProject(home, slug)
   if (!dir) return null
 

@@ -86,6 +86,23 @@ export type MemoryIssue = {
   detail: string
 }
 
+/**
+ * The session that last wrote a memory, which Claude Code records in its frontmatter
+ * (`metadata.originSessionId`). Found again among the project folders when it is still on disk —
+ * often in a worktree's folder rather than the one owning the memory.
+ */
+export type MemoryOrigin = {
+  sessionId: string
+  /** `metadata.modified`, when the memory carries it. */
+  modified: string | null
+  /** The project folder holding that session's transcript; null once it is gone. */
+  slug: string | null
+  cwd: string | null
+  cwdExists: boolean
+  isWorktree: boolean
+  title: string | null
+}
+
 export type MemoryFile = {
   file: string
   name: string | null
@@ -94,6 +111,7 @@ export type MemoryFile = {
   chars: number
   links: string[]
   body: string
+  origin: MemoryOrigin | null
 }
 
 export type MemoryReport = {

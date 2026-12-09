@@ -1,13 +1,14 @@
 import { useState } from 'react'
-import type { MemoryReport } from '../../shared/types'
+import { sessionPath } from '../../shared/routes'
+import type { MemoryOrigin, MemoryReport } from '../../shared/types'
 import { buildFixPrompt } from '../fixPrompt'
-import { truncate } from '../format'
+import { truncate, useWhen } from '../format'
 import { serverText, useT } from '../i18n'
 import { Disclosure } from './Disclosure'
 import { FileView } from './FileView'
 import { Modal } from './Modal'
 import { PromptBlock } from './PromptBlock'
-import { Badge, Button, Eyebrow, Mono, Muted, Panel } from './ui'
+import { Badge, Button, Eyebrow, Link, Mono, Muted, Panel } from './ui'
 
 /**
  * The repair, as a prompt. The page never writes, so the fix is handed to the tool that does:
@@ -115,7 +116,49 @@ const IndexGauge = ({ index }: { index: MemoryIndex }) => {
   )
 }
 
-export const MemoryPanel = ({ memory, cwd }: { memory: MemoryReport; cwd: string | null }) => {
+/**
+ * Which session last wrote this memory, and from where: a memory owned by a checkout is often
+ * written from one of its worktrees, and outlives it. Links to the session while it is on disk.
+ */
+const Origin = ({ origin, home }: { origin: MemoryOrigin; home: string }) => {
+  const t = useT()
+  const when = useWhen()
+  const place = origin.cwd ? (origin.cwd.split('/').pop() ?? origin.cwd) : null
+  return (
+    <p className="border-b border-line-soft px-4 py-2 text-[12px]">
+      <Muted>{t.memory.origin.written(origin.modified ? when(origin.modified) : null)} </Muted>
+      {origin.slug ? (
+        <Link to={sessionPath(home, origin.slug, origin.sessionId)}>
+          {origin.title ? truncate(origin.title, 70) : origin.sessionId.slice(0, 8)}
+        </Link>
+      ) : (
+        <Muted>{t.memory.origin.gone(origin.sessionId.slice(0, 8))}</Muted>
+      )}
+      {place && (
+        <>
+          {' '}
+          <Muted>{t.memory.origin.from}</Muted> <Mono>{place}</Mono>{' '}
+          {origin.isWorktree && <Badge>{t.ui.worktree}</Badge>}{' '}
+          {!origin.cwdExists && (
+            <Badge tone="warn">
+              {origin.isWorktree ? t.projects.worktreeGone : t.projects.folderGone}
+            </Badge>
+          )}
+        </>
+      )}
+    </p>
+  )
+}
+
+export const MemoryPanel = ({
+  memory,
+  cwd,
+  home,
+}: {
+  memory: MemoryReport
+  cwd: string | null
+  home: string
+}) => {
   const t = useT()
   const [fixing, setFixing] = useState(false)
 
@@ -197,7 +240,12 @@ export const MemoryPanel = ({ memory, cwd }: { memory: MemoryReport; cwd: string
               </span>
             )}
           >
-            {() => <FileView text={file.body} path={`${memory.root ?? ''}/${file.file}`} />}
+            {() => (
+              <>
+                {file.origin && <Origin origin={file.origin} home={home} />}
+                <FileView text={file.body} path={`${memory.root ?? ''}/${file.file}`} />
+              </>
+            )}
           </Disclosure>
         ))}
       </Panel>

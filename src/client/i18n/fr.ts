@@ -384,6 +384,11 @@ export const fr: Strings = {
   },
 
   memory: {
+    origin: {
+      written: (when: string | null) => (when ? `Écrite (${when}) par` : 'Écrite par'),
+      gone: (id: string) => `la session ${id}, qui n’est plus sur le disque`,
+      from: 'depuis',
+    },
     issues: {
       'broken-link': 'pointe vers une mémoire qui n’existe pas',
       orphan: 'absent de MEMORY.md — rappelé seulement par chance',

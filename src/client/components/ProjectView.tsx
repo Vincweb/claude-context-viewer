@@ -194,7 +194,9 @@ export const ProjectView = ({ home, slug }: { home: string; slug: string }) => {
         {tab === 'instructions' && (
           <InstructionsPanel home={home} slug={slug} active={tab === 'instructions'} />
         )}
-        {tab === 'memory' && <MemoryPanel memory={data.memory} cwd={data.project?.cwd ?? null} />}
+        {tab === 'memory' && (
+          <MemoryPanel memory={data.memory} cwd={data.project?.cwd ?? null} home={home} />
+        )}
         {tab === 'files' && <ExtrasPanel home={home} slug={slug} active={tab === 'files'} />}
         {tab === 'sessions' && (
           <div className="space-y-5">
