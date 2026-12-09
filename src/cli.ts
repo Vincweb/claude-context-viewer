@@ -3,7 +3,17 @@ import fs from 'fs'
 import { fileURLToPath } from 'url'
 import { defaultHome } from './server/paths'
 import { serveContextViewer } from './server/server'
-import { audit, cleanup, context, doctor, fix, memory, why, type Options } from './commands'
+import {
+  audit,
+  cleanup,
+  context,
+  doctor,
+  fix,
+  memory,
+  promote,
+  why,
+  type Options,
+} from './commands'
 import { resolveHome } from './server/paths'
 
 const DEFAULT_PORT = 4700
@@ -25,6 +35,9 @@ Commands
                        stale facts, in a terminal session you drive
                        --run   print a report instead, with tools that only read
                        --open  open it in the Claude app instead
+  promote [project]    ask Claude which memories belong in the repository
+                       (CLAUDE.md, a rule, the docs) and which stay; same
+                       --run, --open and --prompt as audit
   fix [project]        the memory fix prompt, run the same way (--open, --prompt)
   context [session]    the weight of each layer a session loaded; the newest
                        session of the project by default
@@ -70,7 +83,7 @@ const valueOf = (argv: string[], ...names: string[]) => {
 
 const has = (argv: string[], ...names: string[]) => names.some((name) => argv.includes(name))
 
-const COMMANDS = { cleanup, memory, audit, fix, context, why, doctor } as const
+const COMMANDS = { cleanup, memory, audit, promote, fix, context, why, doctor } as const
 const VALUED = new Set(['--home', '--project', '--lang', '-p', '--port', '--host'])
 
 const lang = (argv: string[]): Options['lang'] => {
@@ -89,7 +102,7 @@ const runCommand = async (name: keyof typeof COMMANDS, argv: string[]) => {
     return 2
   }
   const [, ...args] = positionals(argv)
-  const takesProject = name === 'memory' || name === 'audit' || name === 'fix'
+  const takesProject = name === 'memory' || name === 'audit' || name === 'promote' || name === 'fix'
   return COMMANDS[name]({
     home,
     args,
@@ -135,6 +148,8 @@ export const run = (argv = process.argv.slice(2)): number | null | Promise<numbe
   return null
 }
 
+// An exit code rather than process.exit(): exiting at once cuts off output still being written to
+// a pipe, and a long --json report is exactly that.
 const code = run()
-if (code instanceof Promise) void code.then((done) => process.exit(done))
-else if (code !== null) process.exit(code)
+if (code instanceof Promise) void code.then((done) => (process.exitCode = done))
+else if (code !== null) process.exitCode = code

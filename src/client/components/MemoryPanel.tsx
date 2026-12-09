@@ -216,6 +216,21 @@ export const MemoryPanel = ({
         </Panel>
       )}
 
+      {memory.files.length > 0 && (
+        <Panel className="p-5">
+          <Eyebrow>{t.promote.title}</Eyebrow>
+          <p className="mb-3 max-w-3xl text-muted">{t.promote.text}</p>
+          <PromptBlock
+            label={t.promote.label}
+            text={t.promote.prompt(memory.root, memory.files.length, cwd)}
+            copy={t.fix.copy}
+            copied={t.fix.copied}
+            rows={8}
+            folder={cwd ?? memory.root}
+          />
+        </Panel>
+      )}
+
       {memory.issues.length > 0 && (
         <Panel className="overflow-hidden border-warn-line bg-warn-bg">
           <div className="flex items-center justify-between gap-3 border-b border-warn-line px-4 py-2">
