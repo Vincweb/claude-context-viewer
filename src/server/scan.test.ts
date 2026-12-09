@@ -217,3 +217,31 @@ test('a session never compacted has no separate view of the present', () => {
   assert.equal(session?.current, null)
   assert.deepEqual(session?.compactions, [])
 })
+
+test('a worktree is still tied when its memory record comes after a long opening', () => {
+  const late = '-Users-me-app--claude-worktrees-late'
+  const named = '-Users-me-app--claude-worktrees-named'
+  const id = '00000000-0000-4000-8000-000000000009'
+  const index = path.join(home, 'projects', CHECKOUT, 'memory', 'MEMORY.md')
+  const filler = record({ type: 'user', message: { content: 'x'.repeat(300 * 1024) } })
+  const opening = prompt('go', '2026-04-01T00:00:00.000Z', '/Users/me/app/.claude/worktrees/x')
+  fs.mkdirSync(path.join(home, 'projects', late), { recursive: true })
+  fs.writeFileSync(
+    path.join(home, 'projects', late, `${id}.jsonl`),
+    opening + filler + autoMem(index),
+  )
+  // No `AutoMem` at all, only a memory file the session wrote to.
+  fs.mkdirSync(path.join(home, 'projects', named), { recursive: true })
+  fs.writeFileSync(
+    path.join(home, 'projects', named, `${id}.jsonl`),
+    opening + record({ type: 'assistant', input: { file_path: `${path.dirname(index)}/a.md` } }),
+  )
+  try {
+    const projects = scanProjects(home)
+    assert.equal(projects.find((project) => project.slug === late)?.parent, CHECKOUT)
+    assert.equal(projects.find((project) => project.slug === named)?.parent, CHECKOUT)
+  } finally {
+    fs.rmSync(path.join(home, 'projects', late), { recursive: true })
+    fs.rmSync(path.join(home, 'projects', named), { recursive: true })
+  }
+})

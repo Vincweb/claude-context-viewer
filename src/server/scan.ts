@@ -56,11 +56,21 @@ const parseLine = (line: string) => {
 /** Enough of a transcript to describe it in a list, without reading a file that may be huge. */
 const HEAD_BYTES = 256 * 1024
 
-const readHead = (file: string) => {
+/**
+ * How far to keep looking for the memory a session loads. Its record comes after the opening
+ * prompt, the skill listing and the first tool results, which in a large repository already fill
+ * more than the head: past it, a worktree would lose the only record of its checkout.
+ */
+const MEMORY_SCAN_BYTES = 4 * 1024 * 1024
+
+/** A memory path as it appears in a tool call: `…/projects/<slug>/memory/MEMORY.md` or a file. */
+const MEMORY_PATH = /(\/[^"\s\\]*\/projects\/-[^/"\s\\]+\/memory\/)[^"\s\\]*/
+
+const readHead = (file: string, limit = HEAD_BYTES) => {
   const handle = fs.openSync(file, 'r')
   try {
     const size = fs.fstatSync(handle).size
-    const buffer = Buffer.alloc(Math.min(size, HEAD_BYTES))
+    const buffer = Buffer.alloc(Math.min(size, limit))
     fs.readSync(handle, buffer, 0, buffer.length, 0)
     return buffer.toString('utf8')
   } finally {
@@ -127,6 +137,16 @@ const firstPromptOf = (record: Record<string, unknown>) => {
   return null
 }
 
+/** The `AutoMem` file named by an `instructions` attachment, if this record is one. */
+const autoMemOf = (record: Record<string, unknown>) => {
+  if (record.type !== 'attachment' || !isRecord(record.attachment)) return null
+  const attachment = record.attachment
+  if (attachment.type !== 'instructions' || !Array.isArray(attachment.files)) return null
+  for (const entry of attachment.files)
+    if (isRecord(entry) && entry.type === 'AutoMem') return asString(entry.path)
+  return null
+}
+
 /**
  * What a session is, read from its first records. The folder name cannot be decoded back into a
  * path — the encoding replaces every separator with a dash, and a dash in a directory name is
@@ -141,6 +161,8 @@ const peek = (file: string) => {
     title: null as string | null,
     startedAt: null as string | null,
     memoryIndex: null as string | null,
+    /** A memory folder the session merely named: a hint, not a record of what it loaded. */
+    memoryNamed: null as string | null,
   }
 
   for (const line of readHead(file).split('\n')) {
@@ -154,14 +176,23 @@ const peek = (file: string) => {
     if (record.type === 'custom-title') meta.title ??= asString(record.customTitle)
 
     // The memory folder a session actually loads from — a worktree's is not its own.
-    if (record.type === 'attachment' && isRecord(record.attachment)) {
-      const attachment = record.attachment
-      if (attachment.type === 'instructions' && Array.isArray(attachment.files)) {
-        for (const entry of attachment.files) {
-          if (isRecord(entry) && entry.type === 'AutoMem') meta.memoryIndex ??= asString(entry.path)
-        }
-      }
+    meta.memoryIndex ??= autoMemOf(record)
+  }
+
+  // Not in the head: read on, but parse only the lines that can hold it.
+  if (!meta.memoryIndex) {
+    const text = readHead(file, MEMORY_SCAN_BYTES)
+    for (const line of text.split('\n')) {
+      if (!line.includes('"AutoMem"')) continue
+      const record = parseLine(line)
+      meta.memoryIndex = record ? autoMemOf(record) : null
+      if (meta.memoryIndex) break
     }
+    // A session whose memory was empty when it started gets no `AutoMem` entry, but the folder
+    // still turns up wherever the session read or wrote a memory. Only a hint: any session can
+    // name another project's memory, so it is trusted for worktrees alone.
+    const named = MEMORY_PATH.exec(text)?.[1]
+    if (named) meta.memoryNamed = `${named}MEMORY.md`
   }
 
   return meta
@@ -210,9 +241,9 @@ export const scanProjects = (home: string): ProjectSummary[] =>
       const cwd = meta?.cwd ?? null
       // `<home>/projects/<slug>/memory/MEMORY.md`, so two levels up is the folder that owns it.
       // A worktree is given the memory of its checkout, and this is the only record of which.
-      const owner = meta?.memoryIndex
-        ? path.basename(path.dirname(path.dirname(meta.memoryIndex)))
-        : null
+      const isWorktree = looksLikeWorktree(cwd ?? slug)
+      const memoryIndex = meta?.memoryIndex ?? (isWorktree ? meta?.memoryNamed : null)
+      const owner = memoryIndex ? path.basename(path.dirname(path.dirname(memoryIndex))) : null
       return {
         slug,
         cwd,
@@ -222,7 +253,7 @@ export const scanProjects = (home: string): ProjectSummary[] =>
         lastActive: newest ? newest.lastActive : null,
         bytes: transcripts.reduce((total, one) => total + one.bytes, 0),
         memoryFiles: countMemoryFiles(dir),
-        isWorktree: looksLikeWorktree(cwd ?? slug),
+        isWorktree,
         parent: owner && owner !== slug ? owner : null,
         isTransient: looksTransient(cwd ?? slug.replace(/-/g, '/')),
       }
