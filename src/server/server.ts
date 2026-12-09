@@ -73,7 +73,6 @@ const HOME_ROUTES = [
   '/api/file',
   '/api/extras',
   '/api/watch',
-  '/api/git',
   '/api/cleanup',
   '/api/inventory',
 ]
@@ -197,13 +196,6 @@ export const serveContextViewer = ({
             clearInterval(ping)
             stop()
           })
-          return
-        }
-
-        if (url.pathname === '/api/git') {
-          readProjectsGit(scanProjects(home))
-            .then((worktrees) => json(response, { home, worktrees }))
-            .catch((error: unknown) => json(response, { error: String(error) }, 500))
           return
         }
 

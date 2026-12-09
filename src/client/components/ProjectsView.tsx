@@ -5,9 +5,8 @@ import { cx } from '../cx'
 import { bytes, useWhen } from '../format'
 import { useT } from '../i18n'
 import { useLiveRows } from '../live'
-import { useProjects, useWorktreesGit } from '../queries'
+import { useProjects } from '../queries'
 import type { Watch } from '../watch'
-import { GitBadge } from './GitBadge'
 import { ProjectsDiagram } from './ProjectsDiagram'
 import { PauseButton } from './PauseButton'
 import { UpdateButton } from './UpdateButton'
@@ -75,10 +74,6 @@ export const ProjectsView = ({ home, watch }: { home: string; watch: Watch }) =>
   const t = useT()
   const when = useWhen()
   const { data, error, isPending } = useProjects(home)
-  const git = useWorktreesGit(
-    home,
-    (data?.projects ?? []).some((project) => project.isWorktree && project.cwdExists),
-  )
   const [query, setQuery] = useState('')
   // Hidden by default: anything driving the CLI headlessly gets a throwaway directory per run,
   // and on this machine those outnumber the real repositories three to one.
@@ -243,9 +238,6 @@ export const ProjectsView = ({ home, watch }: { home: string; watch: Watch }) =>
                         </Link>
                         {tie && project.isWorktree && <Badge>{t.ui.worktree}</Badge>}
                         {project.isTransient && <Badge>{t.projects.temporary}</Badge>}
-                        {project.isWorktree && project.cwdExists && (
-                          <GitBadge state={git.data?.worktrees[project.slug]} />
-                        )}
                         {project.sessions === 0 && project.memoryFiles > 0 && (
                           <Badge>{t.projects.memoryOnly}</Badge>
                         )}

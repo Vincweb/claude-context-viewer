@@ -60,12 +60,6 @@ export type WorktreeGit = {
   safe: boolean
 }
 
-/** Git state of every worktree still on disk, keyed by project folder. */
-export type WorktreesGitPayload = {
-  home: string
-  worktrees: Record<string, WorktreeGit>
-}
-
 /**
  * Something in a Claude folder that is probably no longer needed.
  * - `empty`: no session and no memory.

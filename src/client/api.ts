@@ -7,7 +7,6 @@ import type {
   ProjectPayload,
   ProjectsPayload,
   SessionPayload,
-  WorktreesGitPayload,
   CleanupPayload,
   InventoryPayload,
 } from '../shared/types'
@@ -54,10 +53,6 @@ export const fetchLinkedFile = (home: string, slug: string, from: string, href: 
 
 export const fetchSession = (home: string, slug: string, id: string) =>
   get<SessionPayload>(`/api/session?${query({ home, slug, id })}`)
-
-/** Runs git in every worktree still on disk, so it is asked for only where it is shown. */
-export const fetchWorktreesGit = (home: string) =>
-  get<WorktreesGitPayload>(`/api/git?${query({ home })}`)
 
 /** What is probably no longer needed; runs git in every worktree, so only on its own page. */
 export const fetchCleanup = (home: string) => get<CleanupPayload>(`/api/cleanup?${query({ home })}`)

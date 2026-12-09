@@ -1,5 +1,5 @@
 import type { FixContext } from '../fixPrompt'
-import type { CleanupFinding, WorktreeGit } from '../../shared/types'
+import type { CleanupFinding } from '../../shared/types'
 import type { DeleteContext } from '../deletePrompt'
 
 /**
@@ -477,21 +477,6 @@ export const en = {
       'agent-memory': 'Sub-agent memory',
     },
     scopes: { user: 'user', project: 'repository', plugin: 'plugin' },
-  },
-  git: {
-    safe: 'safe to remove',
-    unknown: 'git state unknown',
-    changes: (n: number) => `${n} changed file${n > 1 ? 's' : ''}`,
-    unpushed: (n: number) => `${n} unpushed commit${n > 1 ? 's' : ''}`,
-    detail: (state: WorktreeGit) =>
-      [
-        state.detached ? 'detached HEAD' : `branch ${state.branch ?? '?'}`,
-        `${state.changed ?? '?'} changed, ${state.untracked ?? '?'} untracked`,
-        `${state.unpushed ?? '?'} commit(s) on no remote branch`,
-        state.safe
-          ? 'Nothing would be lost by removing this worktree.'
-          : 'Removing this worktree would lose the above.',
-      ].join(' · '),
   },
   memory: {
     origin: {
