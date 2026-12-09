@@ -85,9 +85,20 @@ export type CleanupFinding = {
   shared: string[]
 }
 
+/** A project whose memory has problems the memory tab lists and offers to fix. */
+export type CleanupMemory = {
+  slug: string
+  cwd: string | null
+  label: string
+  memoryFiles: number
+  issues: Partial<Record<MemoryIssue['kind'], number>>
+  total: number
+}
+
 export type CleanupPayload = {
   home: string
   findings: CleanupFinding[]
+  memory: CleanupMemory[]
 }
 
 /** One skill, sub-agent, command, output style or sub-agent memory folder on offer. */

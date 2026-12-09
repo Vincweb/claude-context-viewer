@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import type { ProjectSummary } from '../shared/types'
-import { findCleanup } from './cleanup'
+import type { MemoryReport, ProjectSummary } from '../shared/types'
+import { findCleanup, findMemoryIssues } from './cleanup'
 import { fixture } from './testing'
 
 const NOW = Date.parse('2026-12-09T00:00:00Z')
@@ -101,4 +101,30 @@ test('two memory folders holding the same memories are flagged as copies', () =>
   const copy = found.find((one) => one.kind === 'duplicate-memory')
   assert.deepEqual(copy?.shared, ['a', 'b'])
   assert.ok(copy && [copy.slug, copy.target?.slug].sort().join() === '-Users-me-copy,-Users-me-old')
+})
+
+test('memory problems are counted per project, worst first, clean ones left out', () => {
+  const report = (kinds: MemoryReport['issues'][number]['kind'][]) =>
+    ({ issues: kinds.map((kind) => ({ kind, file: 'a.md', detail: '' })) }) as MemoryReport
+  const reports: Record<string, MemoryReport> = {
+    one: report(['orphan']),
+    two: report(['orphan', 'broken-link', 'orphan']),
+    clean: report([]),
+  }
+  const found = findMemoryIssues(
+    [
+      project('one', { memoryFiles: 2 }),
+      project('two', { memoryFiles: 3 }),
+      project('clean', { memoryFiles: 1 }),
+      project('none', { memoryFiles: 0 }),
+    ],
+    (slug) => reports[slug] ?? null,
+  )
+  assert.deepEqual(
+    found.map((entry) => [entry.slug, entry.total, entry.issues]),
+    [
+      ['two', 3, { orphan: 2, 'broken-link': 1 }],
+      ['one', 1, { orphan: 1 }],
+    ],
+  )
 })

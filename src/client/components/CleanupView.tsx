@@ -59,6 +59,53 @@ export const CleanupView = ({ home }: { home: string }) => {
         </section>
       </Rise>
 
+      {data.memory.length > 0 && (
+        <Rise>
+          <section className="mb-6">
+            <Eyebrow>
+              {t.cleanup.memoryTitle} · {data.memory.length}
+            </Eyebrow>
+            <p className="mb-2 text-muted">{t.cleanup.memoryText}</p>
+            <Panel className="overflow-hidden">
+              {data.memory.map((entry) => (
+                <div
+                  key={entry.slug}
+                  className="flex items-start gap-3 border-b border-line-soft px-4 py-2.5 last:border-0"
+                >
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-center gap-2">
+                      <Link
+                        to={projectPath(home, entry.slug, 'memory')}
+                        className="truncate font-medium"
+                      >
+                        {entry.label}
+                      </Link>
+                      <Badge>{t.cleanup.memoryIssues(entry.total)}</Badge>
+                    </span>
+                    <span className="block text-[12px]">
+                      <Muted>
+                        {Object.entries(entry.issues)
+                          .map(
+                            ([kind, count]) =>
+                              `${count} ${t.cleanup.memoryKinds[kind as keyof typeof t.cleanup.memoryKinds]}`,
+                          )
+                          .join(' · ')}
+                      </Muted>
+                    </span>
+                  </span>
+                  <Link
+                    to={projectPath(home, entry.slug, 'memory')}
+                    className="shrink-0 text-[12px]"
+                  >
+                    {t.cleanup.memoryOpen} →
+                  </Link>
+                </div>
+              ))}
+            </Panel>
+          </section>
+        </Rise>
+      )}
+
       {data.findings.length === 0 ? (
         <Panel className="p-5">
           <Muted>{t.cleanup.none}</Muted>
@@ -148,6 +195,7 @@ export const CleanupView = ({ home }: { home: string }) => {
                   <PromptBlock
                     label={t.cleanup.promptLabel}
                     text={t.cleanup.prompt(home, chosen, today())}
+                    folder={home.replace(/\/[^/]+\/?$/, '') || home}
                     copy={t.cleanup.copy}
                     copied={t.cleanup.copied}
                   />

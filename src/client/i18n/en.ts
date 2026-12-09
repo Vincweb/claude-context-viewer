@@ -385,8 +385,27 @@ export const en = {
     intro:
       'What in this Claude folder is probably no longer needed. Each item is a suggestion: untick what you keep, then paste the prompt into Claude Code. This page moves and deletes nothing itself.',
     loading: 'Looking for leftovers…',
-    none: 'Nothing to tidy: every folder has a directory, a session or a memory in use.',
+    none: 'No folder to tidy: each has a directory, a session or a memory in use.',
     entry: 'Cleanup',
+    memoryTitle: 'Memory to repair',
+    memoryText:
+      'Memories Claude misses or misreads: broken links, files left out of the index, an index too long, malformed frontmatter. Open the project’s Memory tab for the detail, the fix and the contradiction audit.',
+    memoryKinds: {
+      'broken-link': 'broken links',
+      orphan: 'left out of the index',
+      'dead-index': 'index lines with no file',
+      'index-cut': 'index too long',
+      'no-frontmatter': 'no frontmatter',
+      'no-name': 'no name:',
+      'name-not-slug': 'name: not a slug',
+      'name-off-filename': 'name: off the filename',
+      'no-description': 'no description:',
+      'type-at-root': 'type: misplaced',
+      'no-type': 'no type',
+      'unknown-type': 'unknown type',
+    },
+    memoryOpen: 'view and fix',
+    memoryIssues: (n: number) => `${n} problem${n > 1 ? 's' : ''}`,
     kinds: {
       empty: {
         title: 'Empty folders',
@@ -463,6 +482,34 @@ export const en = {
     total: (system: string, tools: string) =>
       `System prompt ≈${system}, tool definitions ≈${tools}.`,
     noShape: 'The shape of the last request was not recorded.',
+  },
+  claude: {
+    open: 'Open in Claude Code',
+    opened: 'Opened',
+    tooLong: 'Too long for a link: copy the prompt.',
+    failed: (reason: string) => `The Claude app did not open (${reason}).`,
+    hint: 'The button opens a session in the Code tab of the Claude app, with the prompt ready to send. The app asks you to confirm the folder, and nothing is sent until you send it.',
+  },
+  audit: {
+    title: 'Contradiction audit',
+    text: 'This page’s automatic checks are about shape: links, index, frontmatter. They cannot see two memories that contradict each other, or a fact the code has since proved wrong. Only Claude can read that: this prompt asks it to reread everything, check it against the repository, then propose fixes without changing anything until you agree.',
+    label: 'audit prompt',
+    prompt: (root: string, files: number, cwd: string | null) =>
+      [
+        `Audit this project's auto-memory: ${root} (MEMORY.md and the ${files} .md files next to it).`,
+        '',
+        'Read every one of them in full, then look for:',
+        '1. Contradictions: two memories that say the opposite, or an instruction that replaces another without saying so.',
+        cwd
+          ? `2. Stale facts: anything a memory says about the code, files, branches, tools or people that the repository at ${cwd} now contradicts. Check the code and git before concluding.`
+          : '2. Stale facts: anything a memory says that is plainly no longer true. Say what would confirm it.',
+        '3. Duplicates: several memories that say the same thing, to merge.',
+        '4. Memories that no longer serve: finished work, an instruction too vague to guide anything.',
+        '',
+        'For each point, name the files with a short quote, say what is true today when you can check it, and propose a precise fix: rewrite, merge or remove.',
+        '',
+        'Change nothing until I approve. Then apply only what I approved, move removed files to ~/.Trash instead of deleting them, and keep MEMORY.md up to date.',
+      ].join('\n'),
   },
   inventory: {
     loading: 'Listing skills and agents…',

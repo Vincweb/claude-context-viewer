@@ -1,6 +1,12 @@
 import fs from 'fs'
 import path from 'path'
-import type { CleanupFinding, ProjectSummary, WorktreeGit } from '../shared/types'
+import type {
+  CleanupFinding,
+  CleanupMemory,
+  MemoryReport,
+  ProjectSummary,
+  WorktreeGit,
+} from '../shared/types'
 import { encodePath, projectsHome } from './paths'
 
 /** A worktree untouched for this long, and safe to remove, is offered for removal. */
@@ -136,3 +142,31 @@ export const findCleanup = (
 
   return findings
 }
+
+/**
+ * Every project whose memory does not add up, with how many problems of each kind, worst first.
+ * Only counted here: the memory tab lists them and holds the prompt that fixes them.
+ */
+export const findMemoryIssues = (
+  projects: ProjectSummary[],
+  read: (slug: string) => MemoryReport | null,
+): CleanupMemory[] =>
+  projects
+    .filter((project) => !project.isTransient && project.memoryFiles > 0)
+    .flatMap((project) => {
+      const report = read(project.slug)
+      if (!report || report.issues.length === 0) return []
+      const issues: CleanupMemory['issues'] = {}
+      for (const issue of report.issues) issues[issue.kind] = (issues[issue.kind] ?? 0) + 1
+      return [
+        {
+          slug: project.slug,
+          cwd: project.cwd,
+          label: project.label,
+          memoryFiles: project.memoryFiles,
+          issues,
+          total: report.issues.length,
+        },
+      ]
+    })
+    .sort((a, b) => b.total - a.total)

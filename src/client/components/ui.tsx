@@ -123,16 +123,18 @@ export const CopyButton = ({
   label,
   done,
   onRefused,
+  primary = true,
 }: {
   text: string
   label: string
   done: string
   onRefused?: () => void
+  primary?: boolean
 }) => {
   const [copied, setCopied] = useState(false)
   return (
     <Button
-      primary
+      primary={primary}
       onClick={() => {
         navigator.clipboard.writeText(text).then(
           () => {

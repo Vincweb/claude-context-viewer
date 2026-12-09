@@ -1,3 +1,4 @@
+import { CLAUDE_OPEN_API } from '../shared/routes'
 import type {
   ExtrasPayload,
   HomeCandidate,
@@ -59,3 +60,14 @@ export const fetchCleanup = (home: string) => get<CleanupPayload>(`/api/cleanup?
 
 export const fetchInventory = (home: string, slug: string) =>
   get<InventoryPayload>(`/api/inventory?${query({ home, slug })}`)
+
+/** Asks the server to open `prompt` in a new Claude Code session, in `folder`. */
+export const openInClaude = async (prompt: string, folder: string) => {
+  const response = await fetch(CLAUDE_OPEN_API, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', accept: 'application/json' },
+    body: JSON.stringify({ prompt, folder }),
+  })
+  const payload: unknown = await response.json().catch(() => null)
+  if (!response.ok) throw new Error(errorIn(payload) ?? `request failed (${response.status})`)
+}

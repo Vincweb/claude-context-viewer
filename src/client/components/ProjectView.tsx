@@ -114,7 +114,10 @@ export const ProjectView = ({ home, slug }: { home: string; slug: string }) => {
   const t = useT()
   const when = useWhen()
   const { data, error, isPending } = useProject(home, slug)
-  const [tab, setTab] = useState<(typeof TABS)[number]>('instructions')
+  const [tab, setTab] = useState<(typeof TABS)[number]>(() => {
+    const asked = new URLSearchParams(window.location.search).get('tab')
+    return TABS.find((name) => name === asked) ?? 'instructions'
+  })
   const [removing, setRemoving] = useState(false)
 
   if (isPending) return <Loading what={t.project.loading} />

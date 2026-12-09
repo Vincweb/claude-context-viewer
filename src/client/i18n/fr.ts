@@ -392,8 +392,27 @@ export const fr: Strings = {
     intro:
       'Ce qui, dans ce dossier Claude, ne sert probablement plus. Chaque point est une suggestion : décochez ce que vous gardez, puis collez le prompt dans Claude Code. Cette page ne déplace et ne supprime rien elle-même.',
     loading: 'Recherche de ce qui traîne…',
-    none: 'Rien à ranger : chaque dossier a un répertoire, une session ou une mémoire qui sert.',
+    none: 'Aucun dossier à ranger : chacun a un répertoire, une session ou une mémoire qui sert.',
     entry: 'Ménage',
+    memoryTitle: 'Mémoire à réparer',
+    memoryText:
+      'Des mémoires que Claude ne retrouve pas ou mal : liens cassés, fichiers absents de l’index, index trop long, frontmatter mal formé. Ouvrez l’onglet Mémoire du projet pour le détail, la correction et l’audit des contradictions.',
+    memoryKinds: {
+      'broken-link': 'liens cassés',
+      orphan: 'hors de l’index',
+      'dead-index': 'lignes d’index sans fichier',
+      'index-cut': 'index trop long',
+      'no-frontmatter': 'sans frontmatter',
+      'no-name': 'sans name:',
+      'name-not-slug': 'name: qui n’est pas un slug',
+      'name-off-filename': 'name: différent du nom de fichier',
+      'no-description': 'sans description:',
+      'type-at-root': 'type: mal placé',
+      'no-type': 'sans type',
+      'unknown-type': 'type inconnu',
+    },
+    memoryOpen: 'voir et corriger',
+    memoryIssues: (n: number) => `${n} problème${n > 1 ? 's' : ''}`,
     kinds: {
       empty: {
         title: 'Dossiers vides',
@@ -470,6 +489,34 @@ export const fr: Strings = {
     total: (system: string, tools: string) =>
       `Prompt système ≈${system}, définitions d’outils ≈${tools}.`,
     noShape: 'La forme de la dernière requête n’a pas été enregistrée.',
+  },
+  claude: {
+    open: 'Ouvrir dans Claude Code',
+    opened: 'Ouvert',
+    tooLong: 'Trop long pour un lien : copiez le prompt.',
+    failed: (reason: string) => `L’app Claude ne s’est pas ouverte (${reason}).`,
+    hint: 'Le bouton ouvre une session dans l’onglet Code de l’app Claude, avec le prompt prêt à envoyer. L’app demande de confirmer le dossier, et rien ne part avant que vous l’envoyiez.',
+  },
+  audit: {
+    title: 'Audit des contradictions',
+    text: 'Les vérifications automatiques de cette page portent sur la forme : liens, index, frontmatter. Elles ne voient pas deux mémoires qui se contredisent, ni un fait que le code a démenti depuis. Ça, seul Claude peut le lire : ce prompt lui demande de tout relire, de vérifier contre le dépôt, puis de proposer des corrections sans rien modifier avant votre accord.',
+    label: 'prompt d’audit',
+    prompt: (root: string, files: number, cwd: string | null) =>
+      [
+        `Audite la mémoire automatique de ce projet : ${root} (MEMORY.md et les ${files} fichiers .md à côté).`,
+        '',
+        'Lis-les tous en entier, puis cherche :',
+        '1. Les contradictions : deux mémoires qui disent le contraire, ou une consigne qui en remplace une autre sans le dire.',
+        cwd
+          ? `2. Les faits périmés : ce qu’une mémoire affirme sur le code, les fichiers, les branches, les outils ou les personnes et que le dépôt ${cwd} dément aujourd’hui. Vérifie dans le code et avec git avant de conclure.`
+          : '2. Les faits périmés : ce qu’une mémoire affirme et qui n’est visiblement plus vrai. Dis ce qui permettrait de le vérifier.',
+        '3. Les doublons : plusieurs mémoires qui disent la même chose, à fusionner.',
+        '4. Les mémoires devenues inutiles : un travail terminé, une consigne trop vague pour guider quoi que ce soit.',
+        '',
+        'Pour chaque point, cite les fichiers concernés avec une courte citation, dis ce qui est vrai aujourd’hui quand tu peux le vérifier, et propose une correction précise : réécrire, fusionner ou retirer.',
+        '',
+        'Ne modifie rien avant que je valide. Ensuite, applique seulement ce que j’ai validé, déplace les fichiers retirés dans ~/.Trash au lieu de les supprimer, et garde MEMORY.md à jour.',
+      ].join('\n'),
   },
   inventory: {
     loading: 'Inventaire des skills et des agents…',

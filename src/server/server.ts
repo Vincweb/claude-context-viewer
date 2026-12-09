@@ -1,8 +1,10 @@
+import fs from 'fs'
 import http from 'http'
 import path from 'path'
-import { openInBrowser, pageUrl } from './browser'
+import { CLAUDE_OPEN_API, claudeLink } from '../shared/routes'
+import { openInBrowser, openUrl, pageUrl } from './browser'
 import { readProjectExtras } from './extras'
-import { findCleanup } from './cleanup'
+import { findCleanup, findMemoryIssues } from './cleanup'
 import { readLinkedFile } from './files'
 import { readInventory } from './inventory'
 import { readProjectsGit } from './git'
@@ -36,6 +38,50 @@ const json = (response: http.ServerResponse, payload: unknown, status = 200) => 
  * It matters more here than in most local tools: these routes hand out transcripts, which hold
  * whatever was said and pasted into a session.
  */
+/**
+ * Opens a prompt in a new Claude Code session. A POST with a JSON body, so a page on another site
+ * cannot fire it with a plain link or form: the browser would have to ask first, and the server
+ * does not answer that question. The app still asks the person to confirm the folder.
+ */
+const openClaude = (request: http.IncomingMessage, response: http.ServerResponse) => {
+  if (request.method !== 'POST')
+    return json(response, { error: 'opening Claude takes a POST' }, 405)
+  if (!String(request.headers['content-type'] ?? '').startsWith('application/json'))
+    return json(response, { error: 'the body must be JSON' }, 415)
+  const chunks: Buffer[] = []
+  let size = 0
+  request.on('data', (chunk: Buffer) => {
+    size += chunk.length
+    if (size <= 1_000_000) chunks.push(chunk)
+  })
+  request.on('end', () => {
+    let body: unknown
+    try {
+      body = JSON.parse(Buffer.concat(chunks).toString('utf8'))
+    } catch {
+      return json(response, { error: 'the body is not JSON' }, 400)
+    }
+    const fields =
+      typeof body === 'object' && body !== null ? (body as Record<string, unknown>) : {}
+    const prompt = fields.prompt
+    const folder = fields.folder
+    if (typeof prompt !== 'string' || typeof folder !== 'string')
+      return json(response, { error: 'the body needs "prompt" and "folder" strings' }, 400)
+    let isDir: boolean
+    try {
+      isDir = path.isAbsolute(folder) && fs.statSync(folder).isDirectory()
+    } catch {
+      isDir = false
+    }
+    if (!isDir) return json(response, { error: `no folder at ${folder}` }, 400)
+    openUrl(claudeLink(prompt, folder)).then(
+      () => json(response, { opened: true }),
+      (error: unknown) =>
+        json(response, { error: error instanceof Error ? error.message : String(error) }, 502),
+    )
+  })
+}
+
 const isForeign = (request: http.IncomingMessage) => {
   const site = request.headers['sec-fetch-site']
   return typeof site === 'string' && site !== 'same-origin' && site !== 'none'
@@ -115,6 +161,11 @@ export const serveContextViewer = ({
 
         if (url.pathname === '/api/homes') {
           json(response, { default: defaultHome(), candidates: discoverHomes(), version })
+          return
+        }
+
+        if (url.pathname === CLAUDE_OPEN_API) {
+          openClaude(request, response)
           return
         }
 
@@ -202,7 +253,13 @@ export const serveContextViewer = ({
         if (url.pathname === '/api/cleanup') {
           const projects = scanProjects(home)
           readProjectsGit(projects)
-            .then((git) => json(response, { home, findings: findCleanup(home, projects, git) }))
+            .then((git) =>
+              json(response, {
+                home,
+                findings: findCleanup(home, projects, git),
+                memory: findMemoryIssues(projects, (one) => readProjectMemory(home, one)),
+              }),
+            )
             .catch((error: unknown) => json(response, { error: String(error) }, 500))
           return
         }

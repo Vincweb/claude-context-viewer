@@ -62,6 +62,7 @@ const FixDialog = ({
           text={prompt}
           copy={t.fix.copy}
           copied={t.fix.copied}
+          folder={cwd}
         />
       </div>
     </Modal>
@@ -199,6 +200,21 @@ export const MemoryPanel = ({
         )}
         {memory.index && <p className="mt-3 text-muted">{t.memory.indexExplain}</p>}
       </Panel>
+
+      {memory.files.length > 0 && (
+        <Panel className="p-5">
+          <Eyebrow>{t.audit.title}</Eyebrow>
+          <p className="mb-3 max-w-3xl text-muted">{t.audit.text}</p>
+          <PromptBlock
+            label={t.audit.label}
+            text={t.audit.prompt(memory.root, memory.files.length, cwd)}
+            copy={t.fix.copy}
+            copied={t.fix.copied}
+            rows={8}
+            folder={cwd ?? memory.root}
+          />
+        </Panel>
+      )}
 
       {memory.issues.length > 0 && (
         <Panel className="overflow-hidden border-warn-line bg-warn-bg">
