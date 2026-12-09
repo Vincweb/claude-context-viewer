@@ -500,6 +500,8 @@ export const fr: Strings = {
   audit: {
     title: 'Audit des contradictions',
     text: 'Les vérifications automatiques de cette page portent sur la forme : liens, index, frontmatter. Elles ne voient pas deux mémoires qui se contredisent, ni un fait que le code a démenti depuis. Ça, seul Claude peut le lire : ce prompt lui demande de tout relire, de vérifier contre le dépôt, puis de proposer des corrections sans rien modifier avant votre accord.',
+    readOnly:
+      'Mode lecture seule : tu ne peux rien modifier. Rends seulement le rapport, avec les corrections proposées.',
     label: 'prompt d’audit',
     prompt: (root: string, files: number, cwd: string | null) =>
       [

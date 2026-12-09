@@ -493,6 +493,8 @@ export const en = {
   audit: {
     title: 'Contradiction audit',
     text: 'This page’s automatic checks are about shape: links, index, frontmatter. They cannot see two memories that contradict each other, or a fact the code has since proved wrong. Only Claude can read that: this prompt asks it to reread everything, check it against the repository, then propose fixes without changing anything until you agree.',
+    readOnly:
+      'Read-only run: you cannot change anything. Return the report only, with the fixes you propose.',
     label: 'audit prompt',
     prompt: (root: string, files: number, cwd: string | null) =>
       [
