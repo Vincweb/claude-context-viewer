@@ -497,6 +497,37 @@ export const fr: Strings = {
     failed: (reason: string) => `L’app Claude ne s’est pas ouverte (${reason}).`,
     hint: 'Le bouton ouvre une session dans l’onglet Code de l’app Claude, avec le prompt prêt à envoyer. L’app demande de confirmer le dossier, et rien ne part avant que vous l’envoyiez.',
   },
+  promote: {
+    title: 'Promouvoir vers le projet',
+    text: 'La mémoire est locale à cet ordinateur, plafonnée et invisible en revue. Une décision qui vaut pour tout le projet a sa place dans le dépôt, versionnée et partagée : le CLAUDE.md, une règle .claude/rules, ou la doc. Ce prompt demande à Claude de classer chaque mémoire et de proposer les déplacements, sans rien modifier avant votre accord. Ne restent en mémoire que les préférences personnelles et les cas isolés, qui finissent par se périmer.',
+    label: 'prompt de promotion',
+    readOnly:
+      'Mode lecture seule : tu ne peux rien modifier. Rends seulement le classement et les modifications proposées.',
+    prompt: (root: string, files: number, cwd: string | null) =>
+      [
+        `Trie la mémoire automatique de ce projet : ${root} (MEMORY.md et les ${files} fichiers .md à côté).`,
+        cwd
+          ? `Le dépôt est ${cwd}.`
+          : 'Le dépôt n’est plus sur le disque : propose quand même, sans pouvoir vérifier.',
+        '',
+        'Principe : la mémoire est locale à cet ordinateur, plafonnée et invisible en revue. Ce qui vaut pour le projet sur la durée doit vivre dans le dépôt, versionné et partagé avec l’équipe. En mémoire ne restent que les préférences personnelles et les cas isolés.',
+        '',
+        'Lis chaque mémoire en entier, puis le CLAUDE.md du dépôt, ses règles .claude/rules/ et sa doc existante. Classe chaque mémoire dans un de ces groupes :',
+        '1. Règle durable du projet : une convention, une contrainte ou une décision d’architecture que toute personne travaillant sur le dépôt doit suivre. À déplacer dans le CLAUDE.md, ou dans .claude/rules/<sujet>.md avec un `paths:` si elle ne concerne qu’une partie du code.',
+        '2. Savoir utile sur le projet : comment marche un système, une procédure, un piège connu. À mettre dans la doc du dépôt (un fichier existant de préférence), avec au besoin une ligne du CLAUDE.md qui y renvoie.',
+        '3. À garder en mémoire : une préférence personnelle, ou un cas isolé (un ticket, une PR, un incident). Pour les cas isolés, signale ceux qui sont terminés ou périmés, à retirer.',
+        '',
+        'Règles :',
+        '- Vérifie dans le code et avec git qu’une règle est toujours vraie avant de la promouvoir ; une mémoire démentie par le code va au groupe 3 comme périmée.',
+        '- Ne promeus rien de personnel ni de sensible : noms de personnes, avis sur des collègues, identifiants, URL internes privées. Le dépôt est partagé.',
+        '- Le CLAUDE.md est chargé à chaque session : garde-le court, fusionne avec ce qui y est déjà, ne duplique pas. Préfère une règle ciblée ou la doc pour ce qui est long.',
+        '- Réécris le texte promu pour un lecteur qui n’a pas le contexte : la règle, puis la raison en une phrase, sans « Vincent a dit » ni date de conversation.',
+        '',
+        'Rends d’abord un tableau : fichier, groupe, destination proposée, raison en une ligne. Puis, pour chaque destination, le texte exact à ajouter ou le diff. Puis la liste des mémoires à retirer et les lignes de MEMORY.md à supprimer.',
+        '',
+        'Ne modifie rien avant que je valide. Ensuite, applique seulement ce que j’ai validé, déplace les mémoires retirées dans ~/.Trash au lieu de les supprimer, et garde MEMORY.md à jour.',
+      ].join('\n'),
+  },
   audit: {
     title: 'Audit des contradictions',
     text: 'Les vérifications automatiques de cette page portent sur la forme : liens, index, frontmatter. Elles ne voient pas deux mémoires qui se contredisent, ni un fait que le code a démenti depuis. Ça, seul Claude peut le lire : ce prompt lui demande de tout relire, de vérifier contre le dépôt, puis de proposer des corrections sans rien modifier avant votre accord.',

@@ -490,6 +490,37 @@ export const en = {
     failed: (reason: string) => `The Claude app did not open (${reason}).`,
     hint: 'The button opens a session in the Code tab of the Claude app, with the prompt ready to send. The app asks you to confirm the folder, and nothing is sent until you send it.',
   },
+  promote: {
+    title: 'Promote to the project',
+    text: 'Memory is local to this machine, capped, and never reviewed. A decision that holds for the whole project belongs in the repository, versioned and shared: CLAUDE.md, a .claude/rules rule, or the docs. This prompt asks Claude to sort every memory and propose the moves, changing nothing until you agree. What stays in memory is personal preference and one-off cases, which go stale.',
+    label: 'promotion prompt',
+    readOnly:
+      'Read-only run: you cannot change anything. Return the sorting and the proposed changes only.',
+    prompt: (root: string, files: number, cwd: string | null) =>
+      [
+        `Sort this project's auto-memory: ${root} (MEMORY.md and the ${files} .md files next to it).`,
+        cwd
+          ? `The repository is ${cwd}.`
+          : 'The repository is no longer on disk: propose anyway, without checking.',
+        '',
+        'Principle: memory is local to this machine, capped, and never reviewed. What holds for the project over time should live in the repository, versioned and shared with the team. Only personal preferences and one-off cases stay in memory.',
+        '',
+        'Read every memory in full, then the repository’s CLAUDE.md, its .claude/rules/ and its existing docs. Put each memory in one of these groups:',
+        '1. Lasting project rule: a convention, constraint or architecture decision anyone working on the repository must follow. Move it to CLAUDE.md, or to .claude/rules/<topic>.md with `paths:` when it only concerns part of the code.',
+        '2. Useful project knowledge: how a system works, a procedure, a known pitfall. Put it in the repository’s docs (an existing file when there is one), with a CLAUDE.md line pointing to it if needed.',
+        '3. Keep in memory: a personal preference, or a one-off case (a ticket, a PR, an incident). For one-off cases, flag the ones finished or stale, to remove.',
+        '',
+        'Rules:',
+        '- Check in the code and with git that a rule still holds before promoting it; a memory the code contradicts goes to group 3 as stale.',
+        '- Promote nothing personal or sensitive: people’s names, opinions about colleagues, credentials, private internal URLs. The repository is shared.',
+        '- CLAUDE.md loads in every session: keep it short, merge with what is already there, do not duplicate. Prefer a scoped rule or the docs for anything long.',
+        '- Rewrite promoted text for a reader without the context: the rule, then the reason in one sentence, no “the user said” or conversation dates.',
+        '',
+        'First return a table: file, group, proposed destination, one-line reason. Then, for each destination, the exact text to add or the diff. Then the memories to remove and the MEMORY.md lines to delete.',
+        '',
+        'Change nothing until I approve. Then apply only what I approved, move removed memories to ~/.Trash instead of deleting them, and keep MEMORY.md up to date.',
+      ].join('\n'),
+  },
   audit: {
     title: 'Contradiction audit',
     text: 'This page’s automatic checks are about shape: links, index, frontmatter. They cannot see two memories that contradict each other, or a fact the code has since proved wrong. Only Claude can read that: this prompt asks it to reread everything, check it against the repository, then propose fixes without changing anything until you agree.',

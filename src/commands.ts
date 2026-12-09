@@ -258,6 +258,24 @@ export const audit = async (options: Options) => {
   return deliver(options, prompt, cwd)
 }
 
+/** Sorts the memory into what belongs in the repository and what stays, run like `audit`. */
+export const promote = async (options: Options) => {
+  const project = projectOrFail(options)
+  if (!project) return 2
+  const report = readProjectMemory(options.home, project.slug)
+  if (!report?.root) return fail(`${project.label} has no memory folder`)
+  const t = strings(options.lang)
+  const cwd = workingDir(project, report)
+  const prompt = t.promote.prompt(
+    report.root,
+    report.files.length,
+    project.cwdExists ? project.cwd : null,
+  )
+  if (options.flags.has('--run'))
+    return runReadOnly(`${prompt}\n\n${t.promote.readOnly}`, cwd, [report.root])
+  return deliver(options, prompt, cwd)
+}
+
 export const fix = async (options: Options) => {
   const project = projectOrFail(options)
   if (!project) return 2
