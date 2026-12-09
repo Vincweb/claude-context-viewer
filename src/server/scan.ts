@@ -13,6 +13,7 @@ import { readMemory } from './memory'
 import {
   isTranscript,
   listSlugs,
+  findSlugDir,
   looksLikeWorktree,
   looksTransient,
   projectsHome,
@@ -238,7 +239,10 @@ export const scanProjects = (home: string): ProjectSummary[] =>
       const transcripts = transcriptsIn(dir)
       const newest = transcripts[0]
       const meta = newest ? peek(newest.file) : null
-      const cwd = meta?.cwd ?? null
+      // A folder with no transcript (one holding only memory) has no record of its directory;
+      // the disk is searched for one that encodes to its name instead.
+      const inferred = meta?.cwd ? null : findSlugDir(slug)
+      const cwd = meta?.cwd ?? inferred
       // `<home>/projects/<slug>/memory/MEMORY.md`, so two levels up is the folder that owns it.
       // A worktree is given the memory of its checkout, and this is the only record of which.
       const isWorktree = looksLikeWorktree(cwd ?? slug)
@@ -248,6 +252,7 @@ export const scanProjects = (home: string): ProjectSummary[] =>
         slug,
         cwd,
         cwdExists: !!cwd && fs.existsSync(cwd),
+        cwdInferred: !!inferred,
         label: cwd ? path.basename(cwd) : slug,
         sessions: transcripts.length,
         lastActive: newest ? newest.lastActive : null,

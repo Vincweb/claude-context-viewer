@@ -236,6 +236,9 @@ export const fr: Strings = {
       'Mettre en pause les mises à jour : les changements sur le disque sont comptés, mais la page reste telle quelle',
     resumeHint: (n: number) =>
       `Reprendre les mises à jour${n > 0 ? ` et intégrer ${n} dossier${n > 1 ? 's' : ''} modifié${n > 1 ? 's' : ''}` : ''}`,
+    memoryOnly: 'mémoire seule',
+    inferredPath:
+      'Aucune session ne donne ce chemin : il a été retrouvé sur le disque à partir du nom du dossier.',
     worktreeGone: 'worktree supprimé',
     folderGone: 'dossier supprimé',
     update: 'Mettre à jour',

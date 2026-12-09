@@ -233,6 +233,8 @@ export const en = {
     pauseHint: 'Pause live updates: changes on disk are counted but the page stays as it is',
     resumeHint: (n: number) =>
       `Resume live updates${n > 0 ? ` and take in ${n} changed folder${n > 1 ? 's' : ''}` : ''}`,
+    memoryOnly: 'memory only',
+    inferredPath: 'No session to read this path from: it was found on disk from the folder name.',
     worktreeGone: 'worktree removed',
     folderGone: 'folder removed',
     update: 'Update',

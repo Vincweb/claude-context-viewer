@@ -27,6 +27,8 @@ export type ProjectSummary = {
   cwd: string | null
   /** Whether that directory is still on disk. False for a checkout or worktree since removed. */
   cwdExists: boolean
+  /** The directory was not read from a transcript but found on disk from the folder name. */
+  cwdInferred: boolean
   label: string
   sessions: number
   /** ISO date of the newest transcript. */
