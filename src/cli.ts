@@ -3,17 +3,7 @@ import fs from 'fs'
 import { fileURLToPath } from 'url'
 import { defaultHome } from './server/paths'
 import { serveContextViewer } from './server/server'
-import {
-  audit,
-  cleanup,
-  context,
-  doctor,
-  fix,
-  memory,
-  promote,
-  why,
-  type Options,
-} from './commands'
+import { audit, cleanup, context, doctor, fix, memory, promote, why } from './commands'
 import { resolveHome } from './server/paths'
 
 const DEFAULT_PORT = 4700
@@ -53,7 +43,6 @@ Options
       --home <dir>    the Claude folder (default: ${defaultHome()})
       --project <p>   the project, for context, why and doctor
       --json          machine-readable output
-      --lang <en|fr>  the language of the prompts (default: from LANG)
   -p, --port <n>      port to serve on (default: ${DEFAULT_PORT}, or the next free one)
       --host <host>   host to bind (default: ${DEFAULT_HOST})
       --no-open       do not open the page in the browser
@@ -84,12 +73,9 @@ const valueOf = (argv: string[], ...names: string[]) => {
 const has = (argv: string[], ...names: string[]) => names.some((name) => argv.includes(name))
 
 const COMMANDS = { cleanup, memory, audit, promote, fix, context, why, doctor } as const
+// --lang is gone (the terminal speaks English; only the page offers French) but still takes its
+// value, so an old `--lang fr` is ignored like any unknown flag instead of read as a project.
 const VALUED = new Set(['--home', '--project', '--lang', '-p', '--port', '--host'])
-
-const lang = (argv: string[]): Options['lang'] => {
-  const asked = valueOf(argv, '--lang') ?? process.env.LC_ALL ?? process.env.LANG ?? ''
-  return asked.toLowerCase().startsWith('fr') ? 'fr' : 'en'
-}
 
 /** A subcommand's own arguments: what is left once the options and their values are taken out. */
 const positionals = (argv: string[]) =>
@@ -107,7 +93,6 @@ const runCommand = async (name: keyof typeof COMMANDS, argv: string[]) => {
     home,
     args,
     json: has(argv, '--json'),
-    lang: lang(argv),
     flags: new Set(argv.filter((arg) => arg.startsWith('--'))),
     project: valueOf(argv, '--project') ?? (takesProject ? args[0] : undefined),
   })

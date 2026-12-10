@@ -2,7 +2,6 @@ import { spawn, spawnSync } from 'child_process'
 import fs from 'fs'
 import path from 'path'
 import { en } from './client/i18n/en'
-import { fr } from './client/i18n/fr'
 import { buildFixPrompt } from './client/fixPrompt'
 import { claudeLink, CLAUDE_PROMPT_LIMIT } from './shared/routes'
 import type { MemoryReport, ProjectSummary, SessionPayload } from './shared/types'
@@ -29,7 +28,6 @@ export type Options = {
   home: string
   args: string[]
   json: boolean
-  lang: 'en' | 'fr'
   flags: Set<string>
   project: string | undefined
 }
@@ -39,7 +37,6 @@ const fail = (message: string) => {
   process.stderr.write(`✗ ${message}\n`)
   return 2
 }
-const strings = (lang: Options['lang']) => (lang === 'fr' ? fr : en)
 const printJson = (value: unknown) => out(JSON.stringify(value, null, 2))
 const kTokens = (chars: number) => {
   const tokens = Math.round(chars / 4)
@@ -154,7 +151,7 @@ export const cleanup = async (options: Options) => {
   const git = await readProjectsGit(projects)
   const findings = findCleanup(options.home, projects, git)
   const memory = findMemoryIssues(projects, (slug) => readProjectMemory(options.home, slug))
-  const t = strings(options.lang)
+  const t = en
 
   if (options.json) printJson({ home: options.home, findings, memory })
   else if (options.flags.has('--prompt')) {
@@ -189,7 +186,7 @@ export const cleanup = async (options: Options) => {
 // ── memory ─────────────────────────────────────────────────────────────────────────────────────
 
 export const memory = (options: Options) => {
-  const t = strings(options.lang)
+  const t = en
   if (
     options.flags.has('--all') ||
     (!options.project && !findProject(scanProjects(options.home), undefined))
@@ -246,7 +243,7 @@ export const audit = async (options: Options) => {
   if (!project) return 2
   const report = readProjectMemory(options.home, project.slug)
   if (!report?.root) return fail(`${project.label} has no memory folder`)
-  const t = strings(options.lang)
+  const t = en
   const cwd = workingDir(project, report)
   const prompt = t.audit.prompt(
     report.root,
@@ -264,7 +261,7 @@ export const promote = async (options: Options) => {
   if (!project) return 2
   const report = readProjectMemory(options.home, project.slug)
   if (!report?.root) return fail(`${project.label} has no memory folder`)
-  const t = strings(options.lang)
+  const t = en
   const cwd = workingDir(project, report)
   const prompt = t.promote.prompt(
     report.root,
@@ -285,11 +282,7 @@ export const fix = async (options: Options) => {
     out('Nothing to fix: the memory adds up.')
     return 0
   }
-  return deliver(
-    options,
-    buildFixPrompt(report, strings(options.lang)),
-    workingDir(project, report),
-  )
+  return deliver(options, buildFixPrompt(report, en), workingDir(project, report))
 }
 
 // ── context ────────────────────────────────────────────────────────────────────────────────────
