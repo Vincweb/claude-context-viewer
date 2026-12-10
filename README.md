@@ -87,7 +87,7 @@ The same findings, without the page, for a quick look, a script or a hook:
 
 A project is a directory (the current one by default, or any folder inside it), a folder name under
 `projects/`, or a project's name. `--json` gives machine-readable output, `--home` picks another
-Claude folder, `--lang fr` writes the prompts in French. `doctor`, `cleanup`, `memory` and `why`
+Claude folder. The terminal output and the prompts are in English; only the page offers French. `doctor`, `cleanup`, `memory` and `why`
 exit 1 when they find something and 0 when they do not, so they fit a hook or a scheduled check.
 
 ## What it shows
