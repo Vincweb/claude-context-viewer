@@ -20,6 +20,12 @@ jobs:
       - run: pnpm lint
       - run: pnpm type-check
       - run: pnpm test
+
+      # Fails when a rule of code-atlas.json has more violations than .code-atlas/baseline.json.
+      # Its command rules are lint, type-check and test, which have just run above.
+      - name: Check the architecture
+        run: npx --yes @vincweb/code-atlas@0.7.0 --check --skip-commands --format github
+
       - run: pnpm build
 
       # The build only proves it compiles. This proves the thing it compiles to reads a Claude
