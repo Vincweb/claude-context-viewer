@@ -1,0 +1,67 @@
+{
+  "commit": "8f404da8d6db9e14eeac43318f8f617ef34656a4",
+  "branch": "main",
+  "savedAt": "2026-12-15T21:12:25.931Z",
+  "scores": {
+    "overall": 95,
+    "families": [
+      {
+        "family": "architecture",
+        "score": 100,
+        "rules": 12,
+        "failing": 1,
+        "pending": 0,
+        "beta": false
+      },
+      {
+        "family": "clean-code",
+        "score": 78,
+        "rules": 5,
+        "failing": 3,
+        "pending": 0,
+        "beta": false
+      },
+      {
+        "family": "tooling",
+        "score": 100,
+        "rules": 3,
+        "failing": 0,
+        "pending": 0,
+        "beta": false
+      },
+      {
+        "family": "security",
+        "score": 100,
+        "rules": 3,
+        "failing": 0,
+        "pending": 0,
+        "beta": false
+      }
+    ]
+  },
+  "violations": {
+    "ARCH-LAYERS": 0,
+    "ARCH-MUTUAL": 0,
+    "ARCH-CYCLES": 0,
+    "ARCH-SIBLINGS": 0,
+    "ARCH-CLIENT-NO-SERVER": 0,
+    "ARCH-SERVER-NO-CLIENT": 0,
+    "ARCH-SERVER-NO-CLI": 0,
+    "ARCH-SHARED-LEAF": 0,
+    "ARCH-CLI-NO-BROWSER": 0,
+    "ARCH-NO-NODE-IN-PAGE": 0,
+    "ARCH-FETCH-IN-API": 0,
+    "ARCH-DOCS": 5,
+    "CC-LINES": 6,
+    "CC-COMPLEXITY": 18,
+    "CC-PARAMS": 1,
+    "CC-ANY": 0,
+    "SEC-READ-ONLY": 0,
+    "SEC-NO-SHELL": 0,
+    "SEC-NO-RAW-HTML": 0,
+    "CC-NO-SUPPRESS": 0,
+    "TL-LINT": 0,
+    "TL-TYPES": 0,
+    "TL-TEST": 0
+  }
+}

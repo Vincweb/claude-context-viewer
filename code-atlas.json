@@ -1,0 +1,276 @@
+{
+  "$schema": "https://raw.githubusercontent.com/Vincweb/code-atlas/main/schema.json",
+  "features": [
+    "src/cli.ts",
+    "src/commands.ts",
+    "src/client/main.tsx",
+    "src/client/App.tsx",
+    "src/client/components/ProjectsView.tsx",
+    "src/client/components/ProjectView.tsx",
+    "src/client/components/SessionView.tsx",
+    "src/client/components/CleanupView.tsx",
+    "src/client/components/Welcome.tsx",
+    "src/client/components/ui.tsx",
+    "src/client/fixPrompt.ts",
+    "src/client/deletePrompt.ts",
+    "src/client/*",
+    "src/server/server.ts",
+    "src/server/scan.ts",
+    "src/server/paths.ts",
+    "src/*"
+  ],
+  "layers": [
+    {
+      "name": "Entry points",
+      "siblings": true,
+      "features": ["src/cli.ts", "src/client/main.tsx"]
+    },
+    {
+      "name": "CLI commands, HTTP server, page shell",
+      "siblings": true,
+      "features": ["src/commands.ts", "src/server/server.ts", "src/client/App.tsx"]
+    },
+    {
+      "name": "Page views",
+      "siblings": true,
+      "features": [
+        "src/client/components/ProjectsView.tsx",
+        "src/client/components/ProjectView.tsx",
+        "src/client/components/SessionView.tsx",
+        "src/client/components/CleanupView.tsx",
+        "src/client/components/Welcome.tsx"
+      ]
+    },
+    {
+      "name": "Panels and diagrams",
+      "features": ["src/client/components"]
+    },
+    {
+      "name": "UI primitives",
+      "features": ["src/client/components/ui.tsx"]
+    },
+    {
+      "name": "Page state and API client, project scan",
+      "siblings": true,
+      "features": ["src/client", "src/server/scan.ts"]
+    },
+    {
+      "name": "Wording and prompts, disk readers",
+      "siblings": true,
+      "features": [
+        "src/client/i18n",
+        "src/client/fixPrompt.ts",
+        "src/client/deletePrompt.ts",
+        "src/server"
+      ]
+    },
+    {
+      "name": "Shared contract, Claude paths",
+      "siblings": true,
+      "features": ["src/shared", "src/server/paths.ts"]
+    }
+  ],
+  "allow": [],
+  "rules": [
+    {
+      "id": "ARCH-LAYERS",
+      "family": "architecture",
+      "severity": "high",
+      "kind": "layers"
+    },
+    {
+      "id": "ARCH-MUTUAL",
+      "family": "architecture",
+      "severity": "medium",
+      "kind": "mutual"
+    },
+    {
+      "id": "ARCH-CYCLES",
+      "family": "architecture",
+      "severity": "high",
+      "kind": "no-cycle"
+    },
+    {
+      "id": "ARCH-SIBLINGS",
+      "family": "architecture",
+      "severity": "high",
+      "kind": "siblings"
+    },
+    {
+      "id": "ARCH-CLIENT-NO-SERVER",
+      "family": "architecture",
+      "severity": "critical",
+      "title": "The page never imports Node-side code",
+      "kind": "forbid-import",
+      "from": "src/client/**",
+      "to": "src/{server/**,cli.ts,commands.ts}",
+      "types": true
+    },
+    {
+      "id": "ARCH-SERVER-NO-CLIENT",
+      "family": "architecture",
+      "severity": "critical",
+      "title": "The server never imports page code",
+      "kind": "forbid-import",
+      "from": "src/server/**",
+      "to": "src/client/**",
+      "types": true
+    },
+    {
+      "id": "ARCH-SERVER-NO-CLI",
+      "family": "architecture",
+      "severity": "high",
+      "title": "The server does not know the CLI",
+      "kind": "forbid-import",
+      "from": "src/server/**",
+      "to": "src/{cli,commands}.ts",
+      "types": true
+    },
+    {
+      "id": "ARCH-SHARED-LEAF",
+      "family": "architecture",
+      "severity": "critical",
+      "title": "src/shared depends on neither side",
+      "kind": "forbid-import",
+      "from": "src/shared/**",
+      "to": "src/{client/**,server/**,cli.ts,commands.ts}",
+      "types": true
+    },
+    {
+      "id": "ARCH-CLI-NO-BROWSER",
+      "family": "architecture",
+      "severity": "high",
+      "title": "The CLI only reuses the DOM-free wording and prompt builders of the page",
+      "kind": "pattern",
+      "pattern": "['\"]\\./client/(?!(?:fixPrompt|deletePrompt|i18n/en)['\"])",
+      "files": "src/{cli,commands}.ts"
+    },
+    {
+      "id": "ARCH-NO-NODE-IN-PAGE",
+      "family": "architecture",
+      "severity": "high",
+      "title": "No Node built-in in the page or the shared contract",
+      "kind": "pattern",
+      "pattern": "(?:from|import|import\\()\\s*['\"](?:node:[\\w/]+|fs|fs/promises|path|os|child_process|http|https|net|url)['\"]",
+      "files": "src/{client,shared}/**/*.{ts,tsx}"
+    },
+    {
+      "id": "ARCH-FETCH-IN-API",
+      "family": "architecture",
+      "severity": "medium",
+      "title": "fetch() in the page only through src/client/api.ts",
+      "kind": "pattern",
+      "pattern": "(?<![\\w.])fetch\\(",
+      "files": "src/client/**/*.{ts,tsx}",
+      "exclude": "src/client/api.ts"
+    },
+    {
+      "id": "ARCH-DOCS",
+      "family": "architecture",
+      "severity": "low",
+      "kind": "docs"
+    },
+    {
+      "id": "CC-LINES",
+      "family": "clean-code",
+      "severity": "medium",
+      "kind": "max-lines",
+      "max": 400
+    },
+    {
+      "id": "CC-COMPLEXITY",
+      "family": "clean-code",
+      "severity": "medium",
+      "kind": "complexity",
+      "max": 15
+    },
+    {
+      "id": "CC-PARAMS",
+      "family": "clean-code",
+      "severity": "low",
+      "kind": "max-params",
+      "max": 4
+    },
+    {
+      "id": "CC-ANY",
+      "family": "clean-code",
+      "severity": "high",
+      "kind": "pattern",
+      "pattern": "(?<!(?://|^\\s*/?\\*).*)(?::\\s*any\\b|\\bas\\s+any\\b|<\\s*any\\s*>)",
+      "files": "**/*.{ts,tsx}",
+      "flags": "m"
+    },
+    {
+      "id": "SEC-READ-ONLY",
+      "family": "security",
+      "severity": "critical",
+      "title": "The tool never writes to disk",
+      "kind": "pattern",
+      "pattern": "\\b(?:fs|fsp|promises)\\.(?:write|append|rm|unlink|mkdir|mkdtemp|rename|copyFile|cp|createWriteStream|truncate|ftruncate|chmod|chown|symlink|link|utimes)\\w*\\(|import\\s*\\{[^}]*\\b(?:writeFile|appendFile|rm|rmdir|unlink|mkdir|rename|copyFile|cp|createWriteStream)(?:Sync)?\\b[^}]*\\}\\s*from\\s*['\"](?:node:)?fs(?:/promises)?['\"]",
+      "files": "src/**/*.{ts,tsx}",
+      "exclude": "src/server/testing.ts"
+    },
+    {
+      "id": "SEC-NO-SHELL",
+      "family": "security",
+      "severity": "critical",
+      "title": "No exec() and no shell: true",
+      "kind": "pattern",
+      "pattern": "\\bshell:\\s*(?:true|['\"])|(?<![.\\w])exec(?:Sync)?\\(",
+      "files": "src/**/*.{ts,tsx}"
+    },
+    {
+      "id": "SEC-NO-RAW-HTML",
+      "family": "security",
+      "severity": "critical",
+      "title": "Transcript content is never injected as raw HTML",
+      "kind": "pattern",
+      "pattern": "dangerouslySetInnerHTML|\\.(?:innerHTML|outerHTML)\\s*=|insertAdjacentHTML|rehype-raw",
+      "files": "src/client/**/*.{ts,tsx}"
+    },
+    {
+      "id": "CC-NO-SUPPRESS",
+      "family": "clean-code",
+      "severity": "high",
+      "title": "No silenced type check or lint rule",
+      "kind": "pattern",
+      "pattern": "@ts-(?:ignore|nocheck|expect-error)|eslint-disable",
+      "files": "src/**/*.{ts,tsx}"
+    },
+    {
+      "id": "TL-LINT",
+      "family": "tooling",
+      "severity": "high",
+      "kind": "command",
+      "run": "pnpm run lint"
+    },
+    {
+      "id": "TL-TYPES",
+      "family": "tooling",
+      "severity": "high",
+      "kind": "command",
+      "run": "pnpm run type-check"
+    },
+    {
+      "id": "TL-TEST",
+      "family": "tooling",
+      "severity": "high",
+      "kind": "command",
+      "run": "pnpm run test"
+    },
+    {
+      "id": "AI-ARCH",
+      "family": "ai",
+      "severity": "medium",
+      "kind": "ai",
+      "prompt": "Review the architecture of this codebase: layering, the responsibility of each folder, and coupling between features. Report concrete violations: a feature reaching into another one's internals, a folder mixing unrelated responsibilities, a dependency pointing the wrong way."
+    },
+    {
+      "id": "AI-CLEAN",
+      "family": "ai",
+      "severity": "medium",
+      "kind": "ai",
+      "prompt": "Review the code for clean-code issues: unclear naming, functions that are too long or do several things, weak error handling, dead or duplicated code. Report concrete, specific occurrences only."
+    }
+  ]
+}

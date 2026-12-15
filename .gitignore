@@ -6,3 +6,6 @@ dist
 .eslintcache
 *.tsbuildinfo
 *.tgz
+
+# code-atlas: runs and score history, kept per machine (commit the baseline)
+/.code-atlas/runs/
