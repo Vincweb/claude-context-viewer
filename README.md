@@ -87,8 +87,13 @@ The same findings, without the page, for a quick look, a script or a hook:
 
 A project is a directory (the current one by default, or any folder inside it), a folder name under
 `projects/`, or a project's name. `--json` gives machine-readable output, `--home` picks another
-Claude folder. The terminal output and the prompts are in English; only the page offers French. `doctor`, `cleanup`, `memory` and `why`
-exit 1 when they find something and 0 when they do not, so they fit a hook or a scheduled check.
+Claude folder. The terminal output and the prompts are in English; only the page offers French.
+`claude-context-viewer <command> --help` lists a command's options, and `ccv` is the same program
+under a shorter name. A session is named by its id or the start of it.
+
+`doctor`, `cleanup` and `memory` exit 1 when they find something and 0 when they do not, so they fit
+a hook or a scheduled check. `why` reads like `grep`: 0 when at least one project loads the file, 1
+when none does. A command line that cannot be run as typed (an unknown command or option) exits 2.
 
 ## What it shows
 

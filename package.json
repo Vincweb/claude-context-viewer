@@ -28,7 +28,8 @@
   ],
   "type": "module",
   "bin": {
-    "claude-context-viewer": "dist/cli.js"
+    "claude-context-viewer": "dist/cli.js",
+    "ccv": "dist/cli.js"
   },
   "files": [
     "dist"

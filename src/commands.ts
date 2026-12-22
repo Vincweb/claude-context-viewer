@@ -289,25 +289,52 @@ export const fix = async (options: Options) => {
 
 const GROUP_ORDER = ['system', 'instructions', 'capabilities', 'session', 'runtime'] as const
 
-export const context = (options: Options) => {
+/** Every session whose id starts with `wanted`, across all projects: an id is unique among them. */
+const sessionsStarting = (home: string, projects: ProjectSummary[], wanted: string) =>
+  projects.flatMap((project) => {
+    let names: string[]
+    try {
+      names = fs.readdirSync(path.join(home, 'projects', project.slug))
+    } catch {
+      return []
+    }
+    return names
+      .filter((name) => name.endsWith('.jsonl') && name.startsWith(wanted))
+      .map((name) => ({ slug: project.slug, id: name.slice(0, -'.jsonl'.length) }))
+  })
+
+/** The session `context` is asked about: the one an id or its start names, else the newest. */
+const sessionFor = (options: Options): SessionPayload | number => {
   const projects = scanProjects(options.home)
-  const id = options.args[0]
-  let payload: SessionPayload | null
-  if (id) {
-    // A session id is unique across projects; look for it everywhere.
-    const owner = projects.find((project) =>
-      fs.existsSync(path.join(options.home, 'projects', project.slug, `${id}.jsonl`)),
+  const wanted = options.args[0]
+  if (wanted) {
+    const hits = sessionsStarting(options.home, projects, wanted)
+    if (hits.length > 1)
+      return fail(
+        `${wanted} is the start of ${hits.length} sessions — give more of the id: ${hits
+          .slice(0, 4)
+          .map((hit) => hit.id.slice(0, wanted.length + 6))
+          .join(', ')}`,
+      )
+    const [hit] = hits
+    const payload = hit ? readSession(options.home, hit.slug, hit.id) : null
+    return (
+      payload ?? fail(`no session ${wanted} — a session is named by its id, or the start of it`)
     )
-    payload = owner ? readSession(options.home, owner.slug, id) : null
-    if (!payload) return fail(`no session ${id}`)
-  } else {
-    const project = projectOrFail(options)
-    if (!project) return 2
-    const newest = readSessions(options.home, project.slug)?.[0]
-    if (!newest) return fail(`${project.label} has no session`)
-    payload = readSession(options.home, project.slug, newest.id)
-    if (!payload) return fail(`could not read session ${newest.id}`)
   }
+  const project = projectOrFail(options)
+  if (!project) return 2
+  const newest = readSessions(options.home, project.slug)?.[0]
+  if (!newest) return fail(`${project.label} has no session`)
+  return (
+    readSession(options.home, project.slug, newest.id) ??
+    fail(`could not read session ${newest.id}`)
+  )
+}
+
+export const context = (options: Options) => {
+  const payload = sessionFor(options)
+  if (typeof payload === 'number') return payload
   if (options.json) {
     printJson(payload)
     return 0
