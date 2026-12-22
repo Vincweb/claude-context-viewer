@@ -370,14 +370,16 @@ export const en = {
     sessionsWhat:
       'One run of Claude Code in this directory, recorded in a single file named by its id. It holds everything that was said and everything that was injected: the layers of the prompt, the files read, the tool results. Open one to see those layers weighed.',
     sessionsSpan:
-      'A session is not a day of work. Resuming one appends to the same file, so it can run across several days, move between git branches and cross a CLI upgrade on the way. The branch and version below are the ones it started on.',
+      'A session is not a day of work. Resuming one appends to the same file, so it can run across several days, move between git branches and cross a CLI upgrade on the way. The branch below is the one it started on; the window is the one the API measured at its last request.',
     columns: {
       session: 'Session',
-      branch: 'Branch',
-      cli: 'CLI',
+      window: 'Window, measured',
+      compacted: 'Compacted',
+      model: 'Model',
       size: 'Size',
       lastActive: 'Last active',
     },
+    peak: (tokens: string) => `peak ${tokens}`,
   },
 
   cleanup: {
@@ -803,29 +805,121 @@ export const en = {
     statLayers: 'distinct layers',
     statMessages: 'prompts / replies',
     lowerBound:
-      'A lower bound: the transcript records these layers, tool schemas included, but not the wrapping Claude Code puts around each of them. Counts are characters over four. Some of the stack arrives mid-session — a nested CLAUDE.md loads the first time Claude touches a file under it.',
+      'Weighed, not measured: the transcript records these layers, tool schemas included, but not the wrapping Claude Code puts around each of them, and the counts are characters over four. They rank the layers against each other; the measure above is what the window really held. Some of the stack arrives mid-session — a nested CLAUDE.md loads the first time Claude touches a file under it.',
     scope: 'Which layers to count',
     scopes: { current: 'In context now', whole: 'Whole session' },
-    compacted: (
-      count: number,
-      trigger: string | null,
-      before: string | null,
-      after: string | null,
-    ) =>
-      [
-        `Compacted ${count === 1 ? 'once' : `${count} times`}`,
-        trigger === 'auto'
-          ? ' — the last time automatically'
-          : trigger === 'manual'
-            ? ' — the last time by hand'
-            : '',
-        before && after ? `, from ${before} to ${after} tokens as measured by the API` : '',
-        '. The whole stack was injected again from there.',
-      ].join(''),
+    compacted: (count: number) =>
+      `Compacted ${count === 1 ? 'once' : `${count} times`}: the conversation was replaced by a summary and the whole stack injected again. The curve above shows each one.`,
     memoryFrom: 'Memory read from ',
     worktreeShared: ' — a worktree, so that folder is shared with its checkout.',
     sessionId: (id: string) => `session ${id}`,
     allSessions: '← all sessions in this project',
+    stackTitle: 'The injected stack',
+    badges: {
+      coordinator: 'started by a coordinator',
+      scheduled: 'scheduled task',
+      subagents: (count: number) => (count === 1 ? '1 sub-agent' : `${count} sub-agents`),
+      subagentsHint:
+        'Each ran a context window of its own. Only its final report came back to this session, so none of it is in the figures here.',
+      entrypoints: {
+        cli: 'terminal',
+        'claude-desktop': 'desktop app',
+        'claude-vscode': 'VS Code',
+        headless: 'no interface',
+      } as Record<string, string>,
+    },
+    window: {
+      title: 'The window, as the API measured it',
+      hint: 'Every reply comes back with the tokens its request was sent: fresh input, plus what was written to and read from the cache. That is the whole window at that moment, counted by the API and not weighed here. Sub-agents and advisor calls fill windows of their own and are left out.',
+      none: 'No reply in this transcript carries its usage, so nothing here is measured. The stack below is weighed in characters.',
+      now: 'in the window at the last request',
+      cached: (percent: number) => `${percent}% of it read back from the cache`,
+      peak: 'at its fullest',
+      start: 'at the first request',
+      startHint: 'The whole stack and the first prompt, before anything was said back.',
+      requests: 'requests',
+      output: 'written in reply',
+      compactions: (count: number) => (count === 1 ? 'compaction' : 'compactions'),
+      models: 'Served by',
+      chart: (requests: number, now: string, peak: string) =>
+        `The context window over ${requests} requests: ${now} tokens at the last one, ${peak} at its fullest.`,
+      chartHelp: 'Left and right arrows walk the requests.',
+      request: (n: number) => `request ${n}`,
+      tokens: 'tokens',
+      afterCompaction: 'first request after a compaction',
+      axis: (requests: number) =>
+        requests === 1 ? 'one request' : `${requests} requests, in the order they were sent`,
+      compaction: 'compaction',
+      table: 'The compactions, one by one',
+      cols: { when: 'When', trigger: 'Why', before: 'Last request before', after: 'First after' },
+      triggers: { auto: 'the window was full', manual: 'asked for by hand' } as Record<
+        string,
+        string
+      >,
+      stopped: 'none since',
+    },
+    holds: {
+      title: 'What it holds now',
+      hint: 'From top to bottom, in the order the model reads it. Each part is weighed in characters over four. Only the total is measured, so the parts rank against each other and do not add up to it.',
+      parts: {
+        stack: 'The injected stack',
+        summary: 'Compaction summary',
+        prompts: 'What was typed',
+        replies: 'Claude’s replies',
+        calls: 'Tool calls',
+        results: 'Tool results',
+      },
+      partHints: {
+        stack: 'System prompt, tools, instructions, memory: detailed layer by layer below.',
+        summary: 'What stands in for everything said before the last compaction.',
+        prompts: 'Prompts, and the notices the client sends as user turns.',
+        replies: 'The text Claude wrote, and its thinking where the transcript keeps it.',
+        calls: 'What Claude sent to its tools: a command, a file to write, a search.',
+        results: 'What the tools sent back. On a long session, most of the window.',
+      },
+      stackMeasured: (tokens: string) =>
+        `For scale: the API measured ${tokens} at the first request, when the window held this stack and the first prompt.`,
+      compactedSince: 'Compacted since the last request: nothing has measured this window yet.',
+      unweighed: 'Not weighed',
+      unweighedHint: (sealed: number, images: number) =>
+        [
+          'What the measure holds beyond the parts above:',
+          sealed > 0
+            ? ` ${sealed} thinking ${sealed === 1 ? 'block' : 'blocks'} the transcript keeps sealed,`
+            : '',
+          images > 0 ? ` ${images} ${images === 1 ? 'image' : 'images'},` : '',
+          ' and the slack of the weighing itself: characters over four runs low on tool schemas and on anything that is not plain English.',
+        ].join(''),
+      measured: (tokens: string) => `${tokens} tokens measured at the last request`,
+      times: (count: number) => `×${count}`,
+      heaviest: 'The heaviest tool results',
+      heaviestHint:
+        'Still in the window, and re-read on every request until a compaction clears them.',
+      byTool: 'By tool',
+      single: 'One by one',
+    },
+    search: {
+      label: 'Search the loaded text',
+      placeholder: 'Search the loaded text…',
+      found: (blocks: number, layers: number) =>
+        `${blocks} ${blocks === 1 ? 'block' : 'blocks'} in ${layers} ${layers === 1 ? 'layer' : 'layers'}`,
+      none: 'Nothing this session loaded contains that.',
+      hits: (count: number) => `×${count}`,
+      clear: 'Clear',
+    },
+    blocksIn: (count: number) => (count === 1 ? '1 tool' : `${count} tools`),
+    diff: {
+      title: 'Compared with the previous session',
+      hint: 'The injected stack only: what the work pulled in differs between any two sessions.',
+      loading: 'Reading the previous session…',
+      same: 'The same injected stack as the previous session of this project.',
+      first: 'This is the oldest session of this project: nothing to compare it with.',
+      previous: 'the previous session',
+      added: 'added',
+      removed: 'removed',
+      resized: 'changed',
+      total: (delta: string) => `${delta} tokens on the stack`,
+    },
     // Layer labels, keyed by the record type the server reports.
     layers: {
       prompt_snapshot: 'System prompt',
@@ -857,6 +951,7 @@ export const en = {
       remote_session_change: 'Commit & PR attribution',
       credential_org: 'Organisation',
       thinking_stripped: 'Thinking stripped',
+      critical_system_reminder: 'Critical reminder',
       file: 'Files read',
       edited_text_file: 'Files edited',
       directory: 'Directory listings',
@@ -864,6 +959,7 @@ export const en = {
       invoked_skills: 'Invoked skills',
       todo_reminder: 'Todo reminder',
       task_reminder: 'Task reminder',
+      task_status: 'Background task status',
       queued_command: 'Queued prompts',
       compact_file_reference: 'Compacted tool results',
       plan_mode: 'Plan mode',

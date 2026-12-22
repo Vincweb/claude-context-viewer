@@ -24,7 +24,9 @@ import {
   resolveTranscript,
   sessionIdOf,
 } from './paths'
-import { cleanPrompt, isTitleRecord, recordedTitle } from './titles'
+import { HoldsReader } from './holds'
+import { cleanPrompt, isTitleRecord, recordedTitle, type PromptOrigin } from './titles'
+import { readWindowSummary, WindowReader } from './window'
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -181,6 +183,8 @@ const peek = (file: string) => {
     title: null as string | null,
     startedAt: null as string | null,
     memoryIndex: null as string | null,
+    origin: null as PromptOrigin | null,
+    entrypoint: null as string | null,
     /** A memory folder the session merely named: a hint, not a record of what it loaded. */
     memoryNamed: null as string | null,
   }
@@ -197,8 +201,11 @@ const peek = (file: string) => {
     // only a client's notice is passed over for the next one.
     if (meta.firstPrompt === null) {
       const typed = firstPromptOf(record)
-      meta.firstPrompt = (typed === null ? '' : cleanPrompt(typed).text) || null
+      const clean = typed === null ? null : cleanPrompt(typed)
+      meta.firstPrompt = clean?.text || null
+      if (meta.firstPrompt !== null) meta.origin = clean?.origin ?? null
     }
+    meta.entrypoint ??= asString(record.entrypoint)
 
     // The memory folder a session actually loads from — a worktree's is not its own.
     meta.memoryIndex ??= autoMemOf(record)
@@ -286,7 +293,30 @@ export const scanProjects = (home: string): ProjectSummary[] =>
     })
     .sort((a, b) => (b.lastActive ?? '').localeCompare(a.lastActive ?? ''))
 
-export const readSessions = (home: string, slug: string): SessionSummary[] | null => {
+/**
+ * How many sub-agents a session spawned: their transcripts sit in a folder named after it. Each
+ * ran a context window of its own, of which only the final report came back to the session.
+ */
+const countSubagents = (dir: string, id: string) => {
+  try {
+    return fs
+      .readdirSync(path.join(dir, id, 'subagents'))
+      .filter((name) => name.startsWith('agent-') && isTranscript(name)).length
+  } catch {
+    return 0
+  }
+}
+
+/**
+ * The sessions of a project, newest first. `measured` adds each one's window as the API measured
+ * it, which means finding the usage in every transcript: worth it for a list of sessions, not for
+ * picking the newest.
+ */
+export const readSessions = (
+  home: string,
+  slug: string,
+  measured = false,
+): SessionSummary[] | null => {
   const dir = resolveProject(home, slug)
   if (!dir) return null
   return transcriptsIn(dir).map(({ file, id, bytes, lastActive, title }) => {
@@ -300,6 +330,10 @@ export const readSessions = (home: string, slug: string): SessionSummary[] | nul
       cliVersion: meta.cliVersion,
       firstPrompt: meta.firstPrompt,
       title: title ?? meta.title,
+      origin: meta.origin,
+      entrypoint: meta.entrypoint,
+      subagents: countSubagents(dir, id),
+      window: measured ? readWindowSummary(file) : null,
     }
   })
 }
@@ -491,6 +525,8 @@ export const readSession = (home: string, slug: string, id: string): SessionPayl
   let since = 0
   let kept = new Set<string>()
   const titles: Record<string, unknown>[] = []
+  const measured = new WindowReader()
+  const conversation = new HoldsReader()
 
   for (const line of fs.readFileSync(file, 'utf8').split('\n')) {
     const record = parseLine(line)
@@ -501,6 +537,8 @@ export const readSession = (home: string, slug: string, id: string): SessionPayl
     if (record.type === 'user') messages.user += 1
     if (record.type === 'assistant') messages.assistant += 1
     if (isTitleRecord(record)) titles.push(record)
+    measured.feed(record)
+    conversation.feed(record)
 
     if (record.type === 'attachment' && isRecord(record.attachment)) {
       const type = asString(record.attachment.type)
@@ -554,6 +592,7 @@ export const readSession = (home: string, slug: string, id: string): SessionPayl
       const preserved = isRecord(metadata.preservedMessages) ? metadata.preservedMessages : {}
       kept = new Set(asStrings(preserved.allUuids) ?? asStrings(preserved.uuids) ?? [])
       since = attachments.length
+      conversation.compact(kept)
     }
 
     // Nobody typed it, and it stands in for everything said before: injected, like the rest.
@@ -610,6 +649,9 @@ export const readSession = (home: string, slug: string, id: string): SessionPayl
         ])
       : null
   const stat = fs.statSync(file)
+  const window = measured.window()
+  const inContext = current ?? whole
+  const summary = inContext.layers.find((layer) => layer.type === 'compact_summary')?.chars ?? 0
 
   return {
     slug,
@@ -622,6 +664,17 @@ export const readSession = (home: string, slug: string, id: string): SessionPayl
       cliVersion: meta.cliVersion,
       firstPrompt: meta.firstPrompt,
       title: recordedTitle(titles) ?? meta.title,
+      origin: meta.origin,
+      entrypoint: meta.entrypoint,
+      subagents: countSubagents(path.dirname(file), id),
+      window: window && {
+        requests: window.requests,
+        now: window.now,
+        peak: window.peak,
+        start: window.start,
+        compactions: window.compactions,
+        model: window.model,
+      },
     },
     cwd: meta.cwd,
     isWorktree: looksLikeWorktree(meta.cwd ?? slug),
@@ -631,5 +684,7 @@ export const readSession = (home: string, slug: string, id: string): SessionPayl
     api,
     current,
     messages,
+    window,
+    holds: conversation.holds(inContext.chars - summary, summary),
   }
 }

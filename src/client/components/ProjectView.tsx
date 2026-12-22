@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import type { MemoryReport, ProjectSummary } from '../../shared/types'
-import { projectsPath, sessionPath } from '../../shared/routes'
+import { projectsPath } from '../../shared/routes'
 import { cx } from '../cx'
 import { buildDeletePrompt, deleteContext } from '../deletePrompt'
-import { bytes, truncate, useWhen } from '../format'
+import { bytes } from '../format'
 import { useT } from '../i18n'
 import { useProject } from '../queries'
 import { ExtrasPanel } from './ExtrasPanel'
@@ -12,13 +12,13 @@ import { MemoryPanel } from './MemoryPanel'
 import { Modal } from './Modal'
 import { InventoryPanel } from './InventoryPanel'
 import { PromptBlock } from './PromptBlock'
+import { SessionsTable } from './SessionsTable'
 import {
   BackLink,
   Badge,
   Button,
   Eyebrow,
   Failed,
-  Link,
   Loading,
   Mono,
   Muted,
@@ -112,7 +112,6 @@ const TABS = ['instructions', 'memory', 'tools', 'sessions', 'files'] as const
 
 export const ProjectView = ({ home, slug }: { home: string; slug: string }) => {
   const t = useT()
-  const when = useWhen()
   const { data, error, isPending } = useProject(home, slug)
   const [tab, setTab] = useState<(typeof TABS)[number]>(() => {
     const asked = new URLSearchParams(window.location.search).get('tab')
@@ -212,54 +211,7 @@ export const ProjectView = ({ home, slug }: { home: string; slug: string }) => {
                 <Muted>{t.project.sessionsSpan}</Muted>
               </p>
             </Panel>
-            <Panel className="overflow-hidden">
-              <table className="w-full border-collapse">
-                <thead>
-                  <tr className="border-b border-line text-left text-faint">
-                    <th className="w-[52%] px-3 py-2 font-medium">{t.project.columns.session}</th>
-                    <th className="px-3 py-2 font-medium">{t.project.columns.branch}</th>
-                    <th className="px-3 py-2 font-medium">{t.project.columns.cli}</th>
-                    <th className="px-3 py-2 font-medium">{t.project.columns.size}</th>
-                    <th className="px-3 py-2 font-medium">{t.project.columns.lastActive}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {data.sessions.map((session) => (
-                    <tr
-                      key={session.id}
-                      className="border-b border-line last:border-0 hover:bg-code-bg"
-                    >
-                      <td className="max-w-0 px-3 py-2">
-                        <span className="block truncate">
-                          <Link to={sessionPath(home, slug, session.id)}>
-                            {session.title ?? truncate(session.firstPrompt ?? session.id, 90)}
-                          </Link>
-                        </span>
-                        <div className="truncate">
-                          <Mono>
-                            <Muted>{session.id}</Muted>
-                          </Mono>
-                        </div>
-                      </td>
-                      <td className="px-3 py-2">
-                        <Mono>
-                          <Muted>{session.gitBranch ?? '—'}</Muted>
-                        </Mono>
-                      </td>
-                      <td className="px-3 py-2 whitespace-nowrap">
-                        <Muted>{session.cliVersion ?? '—'}</Muted>
-                      </td>
-                      <td className="px-3 py-2 tabular-nums whitespace-nowrap">
-                        <Muted>{bytes(session.bytes)}</Muted>
-                      </td>
-                      <td className="px-3 py-2 whitespace-nowrap">
-                        <Muted>{when(session.lastActive)}</Muted>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </Panel>
+            <SessionsTable home={home} slug={slug} sessions={data.sessions} />
           </div>
         )}
       </Rise>

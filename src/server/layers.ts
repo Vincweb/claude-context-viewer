@@ -43,6 +43,7 @@ const KNOWN: Record<string, { label: string; group: LayerGroup }> = {
   remote_session_change: { label: 'Commit & PR attribution', group: 'session' },
   credential_org: { label: 'Organisation', group: 'session' },
   thinking_stripped: { label: 'Thinking stripped', group: 'session' },
+  critical_system_reminder: { label: 'Critical reminder', group: 'session' },
 
   file: { label: 'Files read', group: 'runtime' },
   edited_text_file: { label: 'Files edited', group: 'runtime' },
@@ -51,6 +52,7 @@ const KNOWN: Record<string, { label: string; group: LayerGroup }> = {
   invoked_skills: { label: 'Invoked skills', group: 'runtime' },
   todo_reminder: { label: 'Todo reminder', group: 'runtime' },
   task_reminder: { label: 'Task reminder', group: 'runtime' },
+  task_status: { label: 'Background task status', group: 'runtime' },
   queued_command: { label: 'Queued prompts', group: 'runtime' },
   compact_file_reference: { label: 'Compacted tool results', group: 'runtime' },
   plan_mode: { label: 'Plan mode', group: 'runtime' },
@@ -143,7 +145,7 @@ const asBlock = (value: unknown, fallback: string) => {
  * at its compact size, which is what is sent; shown as the description followed by the schema
  * spelled out, which is what a person can read.
  */
-const toolBlock = (definition: Record<string, unknown>): LayerBlock => {
+const toolBlock = (definition: Record<string, unknown>, group?: string): LayerBlock => {
   const name = asString(definition.name) ?? 'tool'
   const description = asString(definition.description) ?? ''
   const schema = definition.input_schema
@@ -153,6 +155,7 @@ const toolBlock = (definition: Record<string, unknown>): LayerBlock => {
     text:
       schema === undefined ? description : `${description}\n\n${JSON.stringify(schema, null, 2)}`,
     key: name,
+    ...(group ? { group } : {}),
   }
 }
 
@@ -410,7 +413,9 @@ const updatesFor = (type: string, attachment: Record<string, unknown>): Update[]
     }
     if (tools) {
       const isMcp = (tool: Record<string, unknown>) => asString(tool.server) !== null
-      const blocksOf = (some: Record<string, unknown>[]) => some.map(definitionOf).map(toolBlock)
+      // A connector's tools are weighed together under its name: one server can bring fifty.
+      const blocksOf = (some: Record<string, unknown>[]) =>
+        some.map((tool) => toolBlock(definitionOf(tool), asString(tool.server) ?? undefined))
       updates.push(
         { type: 'tool_schemas', blocks: blocksOf(tools.filter((one) => !isMcp(one))), reset: true },
         { type: 'mcp_tool_schemas', blocks: blocksOf(tools.filter(isMcp)), reset: true },
@@ -437,7 +442,11 @@ const updatesFor = (type: string, attachment: Record<string, unknown>): Update[]
       .map((one) => one.definition)
       .filter(isRecord)
     if (surfaced.length > 0) {
-      updates.push({ type: 'deferred_tools_record', blocks: surfaced.map(toolBlock), reset: false })
+      updates.push({
+        type: 'deferred_tools_record',
+        blocks: surfaced.map((one) => toolBlock(one)),
+        reset: false,
+      })
     }
     return updates
   }
@@ -446,7 +455,9 @@ const updatesFor = (type: string, attachment: Record<string, unknown>): Update[]
   // bookkeeping about tool inputs, and adds nothing to the prompt.
   if (type === 'deferred_tools_record' && Array.isArray(attachment.entries)) {
     const entries = asRecords(attachment.entries) ?? []
-    return entries.length > 0 ? [{ type, blocks: entries.map(toolBlock), reset: false }] : []
+    return entries.length > 0
+      ? [{ type, blocks: entries.map((one) => toolBlock(one)), reset: false }]
+      : []
   }
 
   if (type === 'agent_listing_delta') {
