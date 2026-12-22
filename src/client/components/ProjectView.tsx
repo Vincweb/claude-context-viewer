@@ -176,7 +176,7 @@ export const ProjectView = ({
           <Stat value={data.sessions.length} label={t.project.sessionsRecorded} />
           <Stat value={data.memory.files.length} label={t.project.memoryFiles} />
           <Stat
-            value={data.memory.index ? data.memory.index.entries : '—'}
+            value={data.memory.index ? data.memory.index.lines : '—'}
             label={t.project.linesInIndex}
           />
           <Stat

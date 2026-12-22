@@ -41,7 +41,10 @@ export const useLiveRows = (keys: string[]) => {
       const element = elements.current.get(key)
       if (!element) return
 
-      const top = element.getBoundingClientRect().top
+      // Its place in the table, not on the screen: a scroll, or a panel arriving above the table,
+      // moves every row on the screen without changing the order, and is not a move to animate.
+      // `offsetTop` also ignores a transform still in flight, which a bounding box would not.
+      const top = element.offsetTop
       nextTops.set(key, top)
       if (!animate) return
 
