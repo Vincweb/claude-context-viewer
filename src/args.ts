@@ -11,6 +11,7 @@ export const COMMAND_NAMES = [
   'fix',
   'audit',
   'promote',
+  'sessions',
   'context',
   'why',
 ] as const
@@ -93,9 +94,15 @@ export const COMMANDS: Record<CommandName, CommandHelp> = {
     flags: [RUN, OPEN, PROMPT, project('the project, instead of the argument')],
     notes: [A_PROJECT, 'Without an option, the sorting runs in a terminal session you drive.'],
   },
+  sessions: {
+    args: '[project]',
+    summary: "a project's sessions, with the window the API measured for each",
+    flags: [project('the project, instead of the argument'), JSON_FLAG],
+    notes: [A_PROJECT, 'The start of an id is enough for `context`.'],
+  },
   context: {
     args: '[session]',
-    summary: 'the weight of each layer a session loaded',
+    summary: 'the window a session filled, as measured, and the weight of each layer in it',
     flags: [project('whose newest session to weigh (default: the current directory)'), JSON_FLAG],
     notes: ['A session is its id, or the start of it. Without one, the newest of the project.'],
   },
@@ -172,6 +179,15 @@ export type Parsed = {
   help: boolean
   /** What cannot be run as typed, in words. Empty when the line is sound. */
   problems: string[]
+}
+
+/** What a command is run with, once the line is read and the Claude folder found. */
+export type Options = {
+  home: string
+  args: string[]
+  json: boolean
+  flags: Set<string>
+  project: string | undefined
 }
 
 const meant = (word: string, candidates: readonly string[]) => {

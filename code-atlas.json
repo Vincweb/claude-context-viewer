@@ -2,8 +2,10 @@
   "$schema": "https://raw.githubusercontent.com/Vincweb/code-atlas/main/schema.json",
   "features": [
     "src/cli.ts",
+    "src/sessions.ts",
     "src/commands.ts",
     "src/args.ts",
+    "src/term.ts",
     "src/client/main.tsx",
     "src/client/App.tsx",
     "src/client/components/ProjectsView.tsx",
@@ -27,13 +29,18 @@
       "features": ["src/cli.ts", "src/client/main.tsx"]
     },
     {
+      "name": "Session commands",
+      "features": ["src/sessions.ts"]
+    },
+    {
       "name": "CLI commands, HTTP server, page shell",
       "siblings": true,
       "features": ["src/commands.ts", "src/server/server.ts", "src/client/App.tsx"]
     },
     {
-      "name": "Command-line grammar",
-      "features": ["src/args.ts"]
+      "name": "Command-line grammar, terminal output",
+      "siblings": true,
+      "features": ["src/args.ts", "src/term.ts"]
     },
     {
       "name": "Page views",
@@ -108,7 +115,7 @@
       "title": "The page never imports Node-side code",
       "kind": "forbid-import",
       "from": "src/client/**",
-      "to": "src/{server/**,cli.ts,commands.ts}",
+      "to": "src/{server/**,cli.ts,commands.ts,sessions.ts,term.ts}",
       "types": true
     },
     {
@@ -128,7 +135,7 @@
       "title": "The server does not know the CLI",
       "kind": "forbid-import",
       "from": "src/server/**",
-      "to": "src/{cli,commands}.ts",
+      "to": "src/{cli,commands,sessions,term}.ts",
       "types": true
     },
     {
@@ -138,7 +145,7 @@
       "title": "src/shared depends on neither side",
       "kind": "forbid-import",
       "from": "src/shared/**",
-      "to": "src/{client/**,server/**,cli.ts,commands.ts}",
+      "to": "src/{client/**,server/**,cli.ts,commands.ts,sessions.ts,term.ts}",
       "types": true
     },
     {
@@ -148,7 +155,7 @@
       "title": "The CLI only reuses the DOM-free wording and prompt builders of the page",
       "kind": "pattern",
       "pattern": "['\"]\\./client/(?!(?:fixPrompt|deletePrompt|i18n/en)['\"])",
-      "files": "src/{cli,commands}.ts"
+      "files": "src/{cli,commands,sessions,term}.ts"
     },
     {
       "id": "ARCH-NO-NODE-IN-PAGE",

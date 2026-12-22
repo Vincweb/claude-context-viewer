@@ -74,22 +74,24 @@ picked in the page.
 
 The same findings, without the page, for a quick look, a script or a hook:
 
-| Command                                   | What it does                                                                                                                                                                                                                                                                                                                                            |
-| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `claude-context-viewer doctor`            | A one-screen check-up: projects and sessions, what could be tidied, memory that does not add up, `MEMORY.md` files near their load cap, and what the skill and agent descriptions cost every session.                                                                                                                                                   |
-| `claude-context-viewer cleanup`           | What the cleanup page finds, grouped by why. `--prompt` prints the prompt that tidies it, to paste into Claude Code.                                                                                                                                                                                                                                    |
-| `claude-context-viewer memory [project]`  | What does not add up in a project's memory. With no project outside one, or with `--all`, a count for every project. `--prompt` prints the fix prompt.                                                                                                                                                                                                  |
-| `claude-context-viewer audit [project]`   | Asks Claude to audit the memory for contradictions, stale facts, duplicates and memories that no longer serve, in a terminal session you drive. `--run` prints a report instead, from a `claude -p` run given only tools that read (files, search, git history). `--open` opens it in the Claude app.                                                   |
-| `claude-context-viewer promote [project]` | Asks Claude which memories belong in the repository instead: lasting project rules to `CLAUDE.md` or `.claude/rules/`, useful knowledge to the docs, and what stays in memory (personal preferences, one-off cases, flagged when stale). It proposes the moves and changes nothing until you approve. Same `--run`, `--open` and `--prompt` as `audit`. |
-| `claude-context-viewer fix [project]`     | The memory fix prompt, run the same way. A long one (a folder with a hundred problems makes a 40 000-character prompt) goes through the terminal, where a link to the app cannot carry it.                                                                                                                                                              |
-| `claude-context-viewer context [session]` | The weight of each layer a session loaded, grouped as in the page. The newest session of the current project by default.                                                                                                                                                                                                                                |
-| `claude-context-viewer why <file>`        | Whether a `CLAUDE.md`, a rule or a memory file is loaded, when, and for which projects.                                                                                                                                                                                                                                                                 |
+| Command                                    | What it does                                                                                                                                                                                                                                                                                                                                            |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `claude-context-viewer doctor`             | A one-screen check-up: projects and sessions, what could be tidied, memory that does not add up, `MEMORY.md` files near their load cap, and what the skill and agent descriptions cost every session.                                                                                                                                                   |
+| `claude-context-viewer cleanup`            | What the cleanup page finds, grouped by why. `--prompt` prints the prompt that tidies it, to paste into Claude Code.                                                                                                                                                                                                                                    |
+| `claude-context-viewer memory [project]`   | What does not add up in a project's memory. With no project outside one, or with `--all`, a count for every project. `--prompt` prints the fix prompt.                                                                                                                                                                                                  |
+| `claude-context-viewer audit [project]`    | Asks Claude to audit the memory for contradictions, stale facts, duplicates and memories that no longer serve, in a terminal session you drive. `--run` prints a report instead, from a `claude -p` run given only tools that read (files, search, git history). `--open` opens it in the Claude app.                                                   |
+| `claude-context-viewer promote [project]`  | Asks Claude which memories belong in the repository instead: lasting project rules to `CLAUDE.md` or `.claude/rules/`, useful knowledge to the docs, and what stays in memory (personal preferences, one-off cases, flagged when stale). It proposes the moves and changes nothing until you approve. Same `--run`, `--open` and `--prompt` as `audit`. |
+| `claude-context-viewer fix [project]`      | The memory fix prompt, run the same way. A long one (a folder with a hundred problems makes a 40 000-character prompt) goes through the terminal, where a link to the app cannot carry it.                                                                                                                                                              |
+| `claude-context-viewer sessions [project]` | A project's sessions, each with the window the API measured: at its last request, at its fullest, and how many times it was compacted.                                                                                                                                                                                                                  |
+| `claude-context-viewer context [session]`  | One session: the window the API measured, request after request, what it holds now, then the weight of each layer, grouped as in the page. The newest session of the current project by default.                                                                                                                                                        |
+| `claude-context-viewer why <file>`         | Whether a `CLAUDE.md`, a rule or a memory file is loaded, when, and for which projects.                                                                                                                                                                                                                                                                 |
 
 A project is a directory (the current one by default, or any folder inside it), a folder name under
 `projects/`, or a project's name. `--json` gives machine-readable output, `--home` picks another
 Claude folder. The terminal output and the prompts are in English; only the page offers French.
 `claude-context-viewer <command> --help` lists a command's options, and `ccv` is the same program
-under a shorter name. A session is named by its id or the start of it.
+under a shorter name. A session is named by its id or the start of it. In a terminal the output is
+coloured and drawn (bars, a curve); piped, with `NO_COLOR` set, or as `--json`, it is plain.
 
 `doctor`, `cleanup` and `memory` exit 1 when they find something and 0 when they do not, so they fit
 a hook or a scheduled check. `why` reads like `grep`: 0 when at least one project loads the file, 1
@@ -155,6 +157,15 @@ in a subdirectory of its own; a tool result too large to sit inline is spilled t
 workflow runs, published artifacts, hook output and the desktop app's own markers land there too.
 Sub-agents are named by the type they ran as and what they were asked to do.
 
+**The window, measured.** Every reply is recorded with the tokens its request was sent, counted by
+the API. A session opens on that: how full the window is now, how full it has been, what it cost
+before the first reply, and a curve of every request with each compaction marked. Below it, what
+the window holds now, from the top: the injected stack, the compaction summary, what was typed,
+what Claude wrote, the tool calls and their results, with the heaviest results named. These parts
+are weighed in characters, so what the measure holds beyond them (sealed thinking, images) is shown
+as not weighed rather than hidden. Sub-agents and advisor calls fill windows of their own and are
+left out.
+
 **Session layers.** The system prompt block by block, the `CLAUDE.md` and nested `CLAUDE.md` files,
 the memory index, the schema of every tool on offer — built-in and MCP apart — the deferred tool,
 skill and sub-agent listings, the MCP instructions, the hooks that injected context, the per-turn reminders, and everything the work itself dragged in: files read and edited,
@@ -162,7 +173,8 @@ directory listings, plans, queued prompts. Grouped, sorted by weight, expandable
 text. Startup context and what accumulated while working are counted separately. A session that was
 compacted opens on what is in context now — the stack injected again after the last compaction, its
 summary and whatever was added since — and can be switched to everything it loaded from the start.
-The size of the context before and after that compaction is shown too, as the API measured it.
+MCP tool schemas are grouped by server, a search runs over all the loaded text, and the stack can be
+compared with the one the project's previous session was given: what was added, removed or resized.
 Recent Claude Code versions also record each request's shape; when they did, the exact system
 blocks and tool list of the last request are shown, with its model and effort.
 

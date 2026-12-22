@@ -91,7 +91,8 @@ test('a suggestion is offered for a slip, not for any word', () => {
   assert.equal(closest('memroy', COMMAND_NAMES), 'memory')
   assert.equal(closest('wyh', COMMAND_NAMES), null)
   assert.equal(closest('whi', COMMAND_NAMES), 'why')
-  assert.equal(closest('sessions', COMMAND_NAMES), null)
+  assert.equal(closest('projects', COMMAND_NAMES), null)
+  assert.equal(closest('session', COMMAND_NAMES), 'sessions')
 })
 
 test('the help names every command, and a command its own options', () => {
