@@ -3,10 +3,12 @@ import path from 'path'
 import type {
   CleanupFinding,
   CleanupMemory,
+  IndexNearCap,
   MemoryReport,
   ProjectSummary,
   WorktreeGit,
 } from '../shared/types'
+import { INDEX_MAX_LINES } from './memory'
 import { encodePath, projectsHome } from './paths'
 
 /** A worktree untouched for this long, and safe to remove, is offered for removal. */
@@ -170,3 +172,22 @@ export const findMemoryIssues = (
       ]
     })
     .sort((a, b) => b.total - a.total)
+
+/** From this share of the line cap up, an index is worth a look before it is cut. */
+const NEAR = 0.8
+
+/**
+ * Every project whose `MEMORY.md` is cut, or close to being: past the cap the file still looks
+ * whole on disk, and what a session never sees is found out no other way.
+ */
+export const findIndexNearCap = (
+  projects: ProjectSummary[],
+  read: (slug: string) => MemoryReport | null,
+): IndexNearCap[] =>
+  projects
+    .filter((project) => !project.isTransient && project.memoryFiles > 0)
+    .flatMap((project) => {
+      const index = read(project.slug)?.index
+      if (!index || !(index.cutBy || index.loadedLines >= INDEX_MAX_LINES * NEAR)) return []
+      return [{ slug: project.slug, label: project.label, lines: index.lines, cut: !!index.cutBy }]
+    })

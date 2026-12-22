@@ -26,7 +26,7 @@ import {
 } from './paths'
 import { HoldsReader } from './holds'
 import { cleanPrompt, isTitleRecord, recordedTitle, type PromptOrigin } from './titles'
-import { readWindowSummary, WindowReader } from './window'
+import { readWindowStart, readWindowSummary, WindowReader } from './window'
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -289,6 +289,7 @@ export const scanProjects = (home: string): ProjectSummary[] =>
         isWorktree,
         parent: owner && owner !== slug ? owner : null,
         isTransient: looksTransient(cwd ?? slug.replace(/-/g, '/')),
+        start: newest ? readWindowStart(newest.file) : null,
       }
     })
     .sort((a, b) => (b.lastActive ?? '').localeCompare(a.lastActive ?? ''))

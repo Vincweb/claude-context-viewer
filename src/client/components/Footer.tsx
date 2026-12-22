@@ -1,5 +1,6 @@
 import { cx } from '../cx'
 import { LANGS, setLang, useLang, useT, type Lang } from '../i18n'
+import { PRODUCT } from '../title'
 import { Logo } from './Logo'
 
 const LABEL: Record<Lang, string> = { en: 'EN', fr: 'FR' }
@@ -12,7 +13,7 @@ export const Footer = () => {
     <footer className="mt-16 border-t border-line">
       <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-3 gap-y-2 px-5 py-5 text-[12px] text-muted">
         <Logo size={16} />
-        <span className="font-serif text-[14px] text-text">claude-context</span>
+        <span className="font-serif text-[14px] text-text">{PRODUCT}</span>
         <span className="font-mono">v{__APP_VERSION__}</span>
         <span aria-hidden>·</span>
         <span>{t.footer.license}</span>

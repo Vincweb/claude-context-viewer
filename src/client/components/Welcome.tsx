@@ -3,6 +3,7 @@ import { projectsPath } from '../../shared/routes'
 import { useWhen } from '../format'
 import { useT } from '../i18n'
 import { navigate } from '../router'
+import { PRODUCT } from '../title'
 import { useCheckHome, useHomes } from '../queries'
 import { AssemblyDiagram } from './AssemblyDiagram'
 import { ContextDiagram } from './ContextDiagram'
@@ -10,6 +11,9 @@ import { Logo } from './Logo'
 import { StackDiagram } from './StackDiagram'
 import { TokenDiagram } from './TokenDiagram'
 import { Badge, Button, Eyebrow, Failed, Link, Loading, Mono, Muted, Panel, Rise } from './ui'
+
+/** The three commands worth knowing first, by the short name the package installs. */
+const COMMANDS = ['ccv doctor', 'ccv sessions', 'ccv context']
 
 const PathField = () => {
   const t = useT()
@@ -98,6 +102,14 @@ const Picker = () => {
       <p className="mt-5 max-w-xl">
         <Muted>{t.welcome.privacy}</Muted>
       </p>
+      <p className="mt-2 flex max-w-xl flex-wrap items-baseline gap-x-2 gap-y-1">
+        <Muted>{t.welcome.terminal}</Muted>
+        {COMMANDS.map((command) => (
+          <Mono key={command} className="rounded-md border border-line bg-panel px-1.5 py-px">
+            {command}
+          </Mono>
+        ))}
+      </p>
     </Rise>
   )
 }
@@ -147,7 +159,7 @@ export const Welcome = () => {
           <Rise>
             <div className="flex items-center gap-3">
               <Logo size={40} />
-              <h1 className="font-serif text-[34px] leading-none tracking-tight">claude-context</h1>
+              <h1 className="font-serif text-[34px] leading-none tracking-tight">{PRODUCT}</h1>
             </div>
             <p className="mt-5 max-w-xl text-[16px] leading-relaxed text-muted">
               {t.welcome.tagline}
@@ -165,7 +177,25 @@ export const Welcome = () => {
         </Rise>
       </div>
 
-      <div className="mt-16 border-t border-line pt-10">
+      <div className="mt-14">
+        <Rise>
+          <Eyebrow>{t.welcome.inside}</Eyebrow>
+        </Rise>
+        <div className="grid gap-3 sm:grid-cols-3">
+          {t.welcome.finds.map((find, index) => (
+            <Rise key={find.title} index={index}>
+              <Panel className="h-full p-4">
+                <h2 className="font-serif text-[17px] leading-tight tracking-tight">
+                  {find.title}
+                </h2>
+                <p className="mt-1.5 text-muted">{find.text}</p>
+              </Panel>
+            </Rise>
+          ))}
+        </div>
+      </div>
+
+      <div className="mt-14 border-t border-line pt-10">
         <Rise>
           <Eyebrow>{t.welcome.threeThings}</Eyebrow>
           <p className="max-w-2xl text-[15px] leading-relaxed text-muted">

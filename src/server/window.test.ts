@@ -3,7 +3,7 @@ import fs from 'fs'
 import path from 'path'
 import { test } from 'node:test'
 import { fixture, record } from './testing'
-import { readWindowSummary, WindowReader } from './window'
+import { readWindowStart, readWindowSummary, WindowReader } from './window'
 
 type Usage = { input?: number; written?: number; read?: number; output?: number }
 
@@ -170,4 +170,20 @@ test('a transcript is read for its usage alone, and only what was appended the n
   fs.writeFileSync(file, record(reply('m9', { input: 5 })))
   assert.equal(readWindowSummary(file)?.now, 5)
   assert.equal(readWindowSummary(path.join(home, 'missing.jsonl')), null)
+})
+
+test('the first request is read from the head of a transcript, once it has been answered', () => {
+  const file = path.join(home, 'start.jsonl')
+  const prompt = record({ type: 'user', message: { content: 'hello' } })
+  fs.writeFileSync(file, prompt)
+  // Nobody has answered yet: nothing measured, and nothing remembered against the file.
+  assert.equal(readWindowStart(file), null)
+  assert.equal(readWindowStart(file), null)
+
+  fs.appendFileSync(file, record(reply('m1', { input: 12, written: 30_000 })))
+  assert.equal(readWindowStart(file), 30_012)
+  // Whatever comes after, the session started where it started.
+  fs.appendFileSync(file, record(reply('m2', { input: 9, read: 30_000, written: 4000 })))
+  assert.equal(readWindowStart(file), 30_012)
+  assert.equal(readWindowStart(path.join(home, 'missing.jsonl')), null)
 })

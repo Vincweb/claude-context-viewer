@@ -1,7 +1,10 @@
 import { WELCOME_PATH, cleanupPath, projectPath, projectsPath } from '../../shared/routes'
+import { cx } from '../cx'
 import { useT } from '../i18n'
 import type { Route } from '../router'
+import { PRODUCT } from '../title'
 import { Logo } from './Logo'
+import { Palette } from './Palette'
 import { Link } from './ui'
 
 /** `/Users/someone/.claude` reads as `~/.claude`, which is how anyone would say it. */
@@ -17,8 +20,14 @@ export const Header = ({ route }: { route: Route }) => {
           className="flex shrink-0 items-center gap-2 !text-text no-underline"
         >
           <Logo />
-          <span className="font-serif text-[16px] tracking-tight whitespace-nowrap">
-            claude-context
+          {/* The mark alone below `sm` once a folder is open: the path beside it says more. */}
+          <span
+            className={cx(
+              'font-serif text-[16px] tracking-tight whitespace-nowrap',
+              route.view !== 'welcome' && 'hidden sm:inline',
+            )}
+          >
+            {PRODUCT}
           </span>
         </Link>
 
@@ -50,12 +59,12 @@ export const Header = ({ route }: { route: Route }) => {
         )}
 
         {route.view !== 'welcome' && (
-          <Link
-            to={WELCOME_PATH}
-            className="ml-auto shrink-0 text-[12px] whitespace-nowrap text-muted"
-          >
-            {t.header.changeFolder}
-          </Link>
+          <div className="ml-auto flex shrink-0 items-center gap-3">
+            {route.home && <Palette home={route.home} />}
+            <Link to={WELCOME_PATH} className="text-[12px] whitespace-nowrap text-muted">
+              {t.header.changeFolder}
+            </Link>
+          </div>
         )}
       </div>
     </header>

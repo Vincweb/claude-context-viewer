@@ -1,73 +1,13 @@
 import { useState } from 'react'
 import { sessionPath } from '../../shared/routes'
-import type { MemoryOrigin, MemoryReport } from '../../shared/types'
-import { buildFixPrompt } from '../fixPrompt'
-import { truncate, useWhen } from '../format'
+import type { MemoryFile, MemoryIssue, MemoryOrigin, MemoryReport } from '../../shared/types'
+import { truncate, useWhen, weighed } from '../format'
 import { serverText, useT } from '../i18n'
+import { issuesByFile, keeps, kindsOf, type MemoryChip } from '../memory'
 import { Disclosure } from './Disclosure'
 import { FileView } from './FileView'
-import { Modal } from './Modal'
-import { PromptBlock } from './PromptBlock'
-import { Badge, Button, Eyebrow, Link, Mono, Muted, Panel } from './ui'
-
-/**
- * The repair, as a prompt. The page never writes, so the fix is handed to the tool that does:
- * what each problem means, then the exact text to paste into Claude Code, with every file and link
- * named so nothing has to be guessed at.
- */
-const FixDialog = ({
-  memory,
-  cwd,
-  open,
-  onClose,
-}: {
-  memory: MemoryReport
-  cwd: string | null
-  open: boolean
-  onClose: () => void
-}) => {
-  const t = useT()
-  const prompt = buildFixPrompt(memory, t)
-  const kinds = [...new Set(memory.issues.map((issue) => issue.kind))]
-
-  return (
-    <Modal open={open} onClose={onClose} title={t.fix.title}>
-      <p className="text-muted">{t.fix.intro}</p>
-
-      <Eyebrow>
-        <span className="mt-5 block">{t.fix.how}</span>
-      </Eyebrow>
-      <ul className="space-y-1.5">
-        {kinds.map((kind) => (
-          <li key={kind} className="flex gap-2">
-            <span className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-clay" aria-hidden />
-            <span>
-              <span className="font-medium">
-                {memory.issues.filter((issue) => issue.kind === kind).length} ×{' '}
-              </span>
-              <span className="text-muted">{t.fix.kinds[kind]}</span>
-            </span>
-          </li>
-        ))}
-      </ul>
-
-      <p className="mt-5">{t.fix.steps}</p>
-      <pre className="mt-2 rounded-lg border border-line bg-code-bg px-3 py-2 font-mono text-[12px]">
-        {cwd ? `cd ${cwd}\nclaude` : 'claude'}
-      </pre>
-
-      <div className="mt-5">
-        <PromptBlock
-          label={t.fix.promptLabel}
-          text={prompt}
-          copy={t.fix.copy}
-          copied={t.fix.copied}
-          folder={cwd}
-        />
-      </div>
-    </Modal>
-  )
-}
+import { FixDialog, PromptDialog } from './MemoryDialogs'
+import { Badge, Button, Chip, Eyebrow, Link, Mono, Muted, Panel } from './ui'
 
 type MemoryIndex = NonNullable<MemoryReport['index']>
 
@@ -151,6 +91,171 @@ const Origin = ({ origin, home }: { origin: MemoryOrigin; home: string }) => {
   )
 }
 
+/** What does not add up about one file, said on its own row: no list to match against by eye. */
+const Problems = ({ issues }: { issues: MemoryIssue[] }) => {
+  const t = useT()
+  return (
+    <>
+      {issues.map((issue, index) => (
+        <span key={index} className="mt-0.5 flex items-baseline gap-2 text-[12px]">
+          <span aria-hidden className="h-1.5 w-1.5 shrink-0 -translate-y-px rounded-full bg-clay" />
+          <span className="min-w-0">
+            {t.memory.issues[issue.kind]}
+            {/* An orphan's detail only repeats the sentence: there is no line to quote. */}
+            {issue.kind !== 'orphan' && (
+              <>
+                {' '}
+                <Mono>{serverText(t.memory.details, issue.detail)}</Mono>
+              </>
+            )}
+          </span>
+        </span>
+      ))}
+    </>
+  )
+}
+
+/** One line of the list: what the file is called, its type, what it is for, what it weighs. */
+const Heading = ({
+  name,
+  badge,
+  about,
+  chars,
+  issues,
+}: {
+  name: string
+  badge: string | null
+  about: string
+  chars: number
+  issues: MemoryIssue[]
+}) => {
+  const t = useT()
+  return (
+    <span className="block min-w-0">
+      <span className="flex min-w-0 items-baseline gap-2">
+        <Mono className="shrink-0">{name}</Mono>
+        {badge && <Badge>{badge}</Badge>}
+        <span className="min-w-0 flex-1 truncate">
+          <Muted>{about}</Muted>
+        </span>
+        <span className="shrink-0 tabular-nums">
+          <Muted>
+            {weighed(chars)} {t.instructions.tok}
+          </Muted>
+        </span>
+      </span>
+      <Problems issues={issues} />
+    </span>
+  )
+}
+
+type Dialog = 'fix' | 'audit' | 'promote' | null
+
+/** The folder, what it costs, how close the index is to its cap, and the three prompts. */
+const Summary = ({ memory, cwd }: { memory: MemoryReport; cwd: string | null }) => {
+  const t = useT()
+  const [dialog, setDialog] = useState<Dialog>(null)
+  const close = () => setDialog(null)
+  const root = memory.root ?? ''
+  const folder = cwd ?? root
+  return (
+    <Panel className="p-5">
+      <div className="flex flex-wrap items-start gap-x-6 gap-y-3">
+        <div className="min-w-0 flex-1 basis-72">
+          <Eyebrow>{t.memory.folder}</Eyebrow>
+          <p>
+            <Mono className="[overflow-wrap:anywhere]">{root}</Mono>
+          </p>
+          <p className="mt-2 text-muted tabular-nums">
+            {t.memory.summary(memory.files.length, Math.round(memory.chars / 4))}
+          </p>
+        </div>
+        {memory.files.length > 0 && (
+          <div className="flex flex-wrap gap-2">
+            {memory.issues.length > 0 && (
+              <Button primary onClick={() => setDialog('fix')}>
+                {t.fix.button} · {memory.issues.length}
+              </Button>
+            )}
+            <Button onClick={() => setDialog('audit')}>{t.audit.button}</Button>
+            <Button onClick={() => setDialog('promote')}>{t.promote.button}</Button>
+          </div>
+        )}
+      </div>
+      {memory.index && memory.index.entries > 0 && (
+        <p className="mt-1 tabular-nums">
+          {t.memory.indexCost(
+            Math.round(memory.index.loadedChars / 4),
+            memory.index.entries,
+            Math.round(memory.index.chars / 4 / memory.index.entries),
+          )}
+        </p>
+      )}
+      {memory.index && <IndexGauge index={memory.index} />}
+      {memory.sharedWith && (
+        <p className="mt-3 text-muted">
+          {t.memory.sharedBefore}
+          <Mono>{memory.sharedWith}</Mono>
+          {t.memory.sharedAfter}
+        </p>
+      )}
+      {memory.index && <p className="mt-3 max-w-3xl text-muted">{t.memory.indexExplain}</p>}
+
+      <FixDialog memory={memory} cwd={cwd} open={dialog === 'fix'} onClose={close} />
+      <PromptDialog
+        title={t.audit.title}
+        text={t.audit.text}
+        label={t.audit.label}
+        prompt={t.audit.prompt(root, memory.files.length, cwd)}
+        folder={folder}
+        open={dialog === 'audit'}
+        onClose={close}
+      />
+      <PromptDialog
+        title={t.promote.title}
+        text={t.promote.text}
+        label={t.promote.label}
+        prompt={t.promote.prompt(root, memory.files.length, cwd)}
+        folder={folder}
+        open={dialog === 'promote'}
+        onClose={close}
+      />
+    </Panel>
+  )
+}
+
+const FileRow = ({
+  file,
+  issues,
+  root,
+  home,
+}: {
+  file: MemoryFile
+  issues: MemoryIssue[]
+  root: string
+  home: string
+}) => (
+  <Disclosure
+    className="border-b border-line last:border-0"
+    summary={() => (
+      <Heading
+        name={file.name ?? file.file}
+        badge={file.kind}
+        about={file.description ?? truncate(file.body, 120)}
+        chars={file.chars}
+        issues={issues}
+      />
+    )}
+  >
+    {() => (
+      <>
+        {file.origin && <Origin origin={file.origin} home={home} />}
+        <FileView text={file.body} path={`${root}/${file.file}`} />
+      </>
+    )}
+  </Disclosure>
+)
+
 export const MemoryPanel = ({
   memory,
   cwd,
@@ -161,7 +266,7 @@ export const MemoryPanel = ({
   home: string
 }) => {
   const t = useT()
-  const [fixing, setFixing] = useState(false)
+  const [chip, setChip] = useState<MemoryChip>('all')
 
   if (!memory.root)
     return (
@@ -171,114 +276,76 @@ export const MemoryPanel = ({
       </Panel>
     )
 
+  const { byFile, index: indexIssues } = issuesByFile(memory)
+  const files = memory.files.filter((file) => keeps(chip, file, byFile))
+  // The index is a file of the folder like the others, and the one loaded every time: it leads
+  // the list, unless the list is narrowed to a type it does not have.
+  const showIndex = memory.index && (chip === 'all' || (chip === 'fix' && indexIssues.length > 0))
+  const toFix = byFile.size + (indexIssues.length > 0 ? 1 : 0)
+
   return (
     <div className="space-y-4">
-      <Panel className="p-5">
-        <Eyebrow>{t.memory.folder}</Eyebrow>
-        <p>
-          <Mono>{memory.root}</Mono>
-        </p>
-        <p className="mt-2 text-muted tabular-nums">
-          {t.memory.summary(memory.files.length, Math.round(memory.chars / 4))}
-        </p>
-        {memory.index && memory.index.entries > 0 && (
-          <p className="mt-1 tabular-nums">
-            {t.memory.indexCost(
-              Math.round(memory.index.loadedChars / 4),
-              memory.index.entries,
-              Math.round(memory.index.chars / 4 / memory.index.entries),
-            )}
-          </p>
-        )}
-        {memory.index && <IndexGauge index={memory.index} />}
-        {memory.sharedWith && (
-          <p className="mt-3 text-muted">
-            {t.memory.sharedBefore}
-            <Mono>{memory.sharedWith}</Mono>
-            {t.memory.sharedAfter}
-          </p>
-        )}
-        {memory.index && <p className="mt-3 text-muted">{t.memory.indexExplain}</p>}
-      </Panel>
+      <Summary memory={memory} cwd={cwd} />
 
       {memory.files.length > 0 && (
-        <Panel className="p-5">
-          <Eyebrow>{t.audit.title}</Eyebrow>
-          <p className="mb-3 max-w-3xl text-muted">{t.audit.text}</p>
-          <PromptBlock
-            label={t.audit.label}
-            text={t.audit.prompt(memory.root, memory.files.length, cwd)}
-            copy={t.fix.copy}
-            copied={t.fix.copied}
-            rows={8}
-            folder={cwd ?? memory.root}
+        <div role="group" aria-label={t.memory.chipsAria} className="flex flex-wrap gap-1">
+          <Chip
+            label={t.memory.chips.all}
+            count={memory.files.length}
+            pressed={chip === 'all'}
+            onPress={() => setChip('all')}
           />
-        </Panel>
-      )}
-
-      {memory.files.length > 0 && (
-        <Panel className="p-5">
-          <Eyebrow>{t.promote.title}</Eyebrow>
-          <p className="mb-3 max-w-3xl text-muted">{t.promote.text}</p>
-          <PromptBlock
-            label={t.promote.label}
-            text={t.promote.prompt(memory.root, memory.files.length, cwd)}
-            copy={t.fix.copy}
-            copied={t.fix.copied}
-            rows={8}
-            folder={cwd ?? memory.root}
-          />
-        </Panel>
-      )}
-
-      {memory.issues.length > 0 && (
-        <Panel className="overflow-hidden border-warn-line bg-warn-bg">
-          <div className="flex items-center justify-between gap-3 border-b border-warn-line px-4 py-2">
-            <p className="font-medium">{t.memory.doNotAddUp(memory.issues.length)}</p>
-            <Button primary onClick={() => setFixing(true)}>
-              {t.fix.button}
-            </Button>
-          </div>
-          <FixDialog memory={memory} cwd={cwd} open={fixing} onClose={() => setFixing(false)} />
-          <ul>
-            {memory.issues.map((issue, index) => (
-              <li key={index} className="border-b border-warn-line px-4 py-2 last:border-0">
-                <Mono>{issue.file}</Mono> <Muted>{t.memory.issues[issue.kind]}</Muted>{' '}
-                <Mono>{serverText(t.memory.details, issue.detail)}</Mono>
-              </li>
-            ))}
-          </ul>
-        </Panel>
+          {kindsOf(memory.files).map(({ kind, count }) => (
+            <Chip
+              key={kind}
+              label={kind || t.memory.chips.untyped}
+              count={count}
+              pressed={chip === `kind:${kind}`}
+              onPress={() => setChip(`kind:${kind}`)}
+            />
+          ))}
+          {toFix > 0 && (
+            <Chip
+              label={t.memory.chips.fix}
+              count={toFix}
+              pressed={chip === 'fix'}
+              onPress={() => setChip('fix')}
+            />
+          )}
+        </div>
       )}
 
       <Panel className="overflow-hidden">
-        {memory.files.map((file) => (
+        {showIndex && memory.index && (
           <Disclosure
-            key={file.file}
             className="border-b border-line last:border-0"
             summary={() => (
-              <span className="flex min-w-0 items-baseline gap-2">
-                <Mono className="shrink-0">{file.name ?? file.file}</Mono>
-                {file.kind && <Badge>{file.kind}</Badge>}
-                <span className="min-w-0 flex-1 truncate">
-                  <Muted>{file.description ?? truncate(file.body, 120)}</Muted>
-                </span>
-                <span className="shrink-0 tabular-nums">
-                  <Muted>
-                    ≈{Math.round(file.chars / 4)} {t.instructions.tok}
-                  </Muted>
-                </span>
-              </span>
+              <Heading
+                name="MEMORY.md"
+                badge={t.memory.indexBadge}
+                about={t.memory.indexAbout(memory.index?.entries ?? 0)}
+                chars={memory.index?.loadedChars ?? 0}
+                issues={indexIssues}
+              />
             )}
           >
             {() => (
-              <>
-                {file.origin && <Origin origin={file.origin} home={home} />}
-                <FileView text={file.body} path={`${memory.root ?? ''}/${file.file}`} />
-              </>
+              <FileView text={memory.index?.content ?? ''} path={`${memory.root}/MEMORY.md`} />
             )}
           </Disclosure>
+        )}
+        {files.map((file) => (
+          <FileRow
+            key={file.file}
+            file={file}
+            issues={byFile.get(file.file) ?? []}
+            root={memory.root ?? ''}
+            home={home}
+          />
         ))}
+        {files.length === 0 && !showIndex && (
+          <p className="px-4 py-6 text-center text-muted">{t.memory.nothing}</p>
+        )}
       </Panel>
     </div>
   )

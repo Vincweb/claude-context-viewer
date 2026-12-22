@@ -48,6 +48,8 @@ export type ProjectSummary = {
   parent: string | null
   /** A throwaway directory under the system temp folder — a headless run, not a repository. */
   isTransient: boolean
+  /** What its newest session held at its first request, as the API measured it: the stack. */
+  start: number | null
 }
 
 /** What removing a worktree would lose, as git sees it. Null where git could not say. */
@@ -99,10 +101,14 @@ export type CleanupMemory = {
   total: number
 }
 
+/** A `MEMORY.md` at or near the cap on what a session is given of it. */
+export type IndexNearCap = { slug: string; label: string; lines: number; cut: boolean }
+
 export type CleanupPayload = {
   home: string
   findings: CleanupFinding[]
   memory: CleanupMemory[]
+  nearCap: IndexNearCap[]
 }
 
 /** One skill, sub-agent, command, output style or sub-agent memory folder on offer. */

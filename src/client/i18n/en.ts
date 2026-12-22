@@ -10,11 +10,11 @@ export const en = {
   locale: 'en-GB',
 
   titles: {
-    cleanup: 'Cleanup — claude-context',
-    welcome: 'claude-context — every layer a session loads',
-    projects: 'Projects — claude-context',
-    project: 'Project — claude-context',
-    session: 'Session layers — claude-context',
+    cleanup: 'Cleanup — Claude Context Viewer',
+    welcome: 'Claude Context Viewer — every layer a session loads',
+    projects: 'Projects — Claude Context Viewer',
+    project: 'Project — Claude Context Viewer',
+    session: 'Session layers — Claude Context Viewer',
   },
 
   header: {
@@ -88,7 +88,23 @@ export const en = {
 
   welcome: {
     tagline:
-      'Every Claude Code session opens with a stack of context you never see: a system prompt, the CLAUDE.md files it found, your auto-memory index, the tools and skills on offer. This reads the transcripts on disk and lays that stack out — per project, per session, layer by layer, down to the exact text.',
+      'Every Claude Code session opens on a stack of context you never see, and fills a window you only hear about when it overflows. This reads the transcripts on disk and shows both: the stack layer by layer, down to the exact text, and the window as the API measured it, request after request.',
+    inside: 'what you will find',
+    finds: [
+      {
+        title: 'The window, measured',
+        text: 'What each request really sent, the compactions on the curve, and the tool results that weigh the most.',
+      },
+      {
+        title: 'The stack, layer by layer',
+        text: 'System prompt, CLAUDE.md files, memory index, tools and MCP schemas: each one weighed, each one readable.',
+      },
+      {
+        title: 'The memory, checked',
+        text: 'Broken links, files missing from the index, a MEMORY.md cut at 200 lines, with the prompt that fixes them.',
+      },
+    ],
+    terminal: 'Also from the terminal:',
     chooseFolder: 'choose a Claude folder',
     loadingHomes: 'the Claude folders on this machine',
     default: 'default',
@@ -114,7 +130,7 @@ export const en = {
     lesson2: {
       title: 'A conversation is a box that fills up',
       p1: 'The model has no memory between turns. Each time you send a message, the whole conversation is sent again — the startup stack, everything you said, everything Claude answered, every file it read along the way. That is the context window, and it is finite.',
-      p2: 'As it fills, the room left for a reply shrinks. When it gets tight, Claude Code folds the older turns into a summary and continues from there. The startup stack never leaves: it is paid on every single turn, which is why its size is worth knowing.',
+      p2: 'As it fills, the room left for a reply shrinks. When it gets tight, Claude Code folds the older turns into a summary and continues from there. The startup stack never leaves: it is paid on every single turn, which is why its size is worth knowing. A session page draws that filling as a curve, from what the API counted.',
     },
     lesson3: {
       title: 'A token is a piece of text, not a word',
@@ -195,12 +211,12 @@ export const en = {
     piecesFor: (pieces: number, chars: number) => [`${pieces} pieces`, ` for ${chars} characters.`],
     explain:
       'A frequent word is one piece; a rare one, a name, a file extension come apart into several. The cuts drawn here are illustrative — a real tokenizer picks its own, and code or another language costs more pieces per word.',
-    eyebrowCount: 'how this page counts',
+    eyebrowCount: 'how a text is weighed',
     characters: (n: number) => `${n} characters`,
     tokens: (n: number) => `≈ ${n} tokens`,
-    ruleTitle: 'Characters ÷ 4.',
+    ruleTitle: 'Measured, or weighed.',
     ruleExplain:
-      'Every ≈ on this site is that rule — the transcripts hold text, not tokens, and four characters per token is a fair average for English prose. It runs a little generous on code and a little short on other languages.',
+      'A figure with no sign is what the API counted for a request: the window, its peak, the curve. A figure with ≈ is a text weighed at characters ÷ 4 — a layer, a file, a memory — because the API gives one total per request, not what each part of it weighs. Four characters per token is a fair average for English prose; it runs a little generous on code and a little short on other languages.',
   },
 
   projects: {
@@ -229,6 +245,35 @@ export const en = {
       memory: 'Memory',
       transcripts: 'Transcripts',
       lastActive: 'Last active',
+      start: 'At the start',
+    },
+    startHint:
+      'What its newest session held at its first request, as the API measured it: the whole starting stack and the first prompt.',
+    organised: 'How the Claude folder is organised',
+    chips: { all: 'All', memory: 'With memory', look: 'To look at' },
+    chipsAria: 'Which projects to show',
+    worktrees: (n: number) => (n === 1 ? '1 worktree' : `${n} worktrees`),
+    worktreesHold: (sessions: number) => (sessions === 1 ? '1 session' : `${sessions} sessions`),
+    look: {
+      title: 'to look at first',
+      loading: 'Looking for what does not add up…',
+      none: 'Nothing to report: no folder to tidy, and every memory adds up.',
+      tidy: (n: number) => (n === 1 ? '1 folder to tidy' : `${n} folders to tidy`),
+      tidyHint: 'worktrees gone, empty folders, copies of a memory',
+      openCleanup: 'Open the cleanup',
+      problems: (n: number) =>
+        n === 1
+          ? '1 thing in its memory does not add up'
+          : `${n} things in its memory do not add up`,
+      cut: (lines: number) => `MEMORY.md is cut: 200 lines loaded of ${lines}`,
+      near: (lines: number) => `MEMORY.md at ${lines} of 200 lines`,
+      more: (n: number) => (n === 1 ? 'and 1 more project' : `and ${n} more projects`),
+    },
+    palette: {
+      open: 'Go to a project',
+      placeholder: 'Go to a project…',
+      none: 'No project by that name.',
+      hint: '↑ ↓ to choose, Enter to open',
     },
     temporary: 'temporary',
     pause: 'Pause',
@@ -494,6 +539,7 @@ export const en = {
   },
   promote: {
     title: 'Promote to the project',
+    button: 'Promote',
     text: 'Memory is local to this machine, capped, and never reviewed. A decision that holds for the whole project belongs in the repository, versioned and shared: CLAUDE.md, a .claude/rules rule, or the docs. This prompt asks Claude to sort every memory and propose the moves, changing nothing until you agree. What stays in memory is personal preference and one-off cases, which go stale.',
     label: 'promotion prompt',
     readOnly:
@@ -525,6 +571,7 @@ export const en = {
   },
   audit: {
     title: 'Contradiction audit',
+    button: 'Audit',
     text: 'This page’s automatic checks are about shape: links, index, frontmatter. They cannot see two memories that contradict each other, or a fact the code has since proved wrong. Only Claude can read that: this prompt asks it to reread everything, check it against the repository, then propose fixes without changing anything until you agree.',
     readOnly:
       'Read-only run: you cannot change anything. Return the report only, with the fixes you propose.',
@@ -597,7 +644,12 @@ export const en = {
     sharedAfter: ', not a folder of their own.',
     indexExplain:
       'MEMORY.md is loaded at the start of every session, up to its first 200 lines or 25 KB — its size is a fixed cost on each one, and anything past the cap is never seen. The individual files are only pulled in when they look relevant.',
-    doNotAddUp: (n: number) => `${n} things that do not add up`,
+    chips: { all: 'All', fix: 'To fix', untyped: 'untyped' },
+    chipsAria: 'Which memories to show',
+    indexBadge: 'index',
+    indexAbout: (entries: number) =>
+      `${entries} ${entries === 1 ? 'entry' : 'entries'}, loaded at the start of every session`,
+    nothing: 'No memory of this type.',
   },
 
   instructions: {

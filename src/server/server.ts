@@ -4,7 +4,7 @@ import path from 'path'
 import { CLAUDE_OPEN_API, claudeLink } from '../shared/routes'
 import { openInBrowser, openUrl, pageUrl } from './browser'
 import { readProjectExtras } from './extras'
-import { findCleanup, findMemoryIssues } from './cleanup'
+import { findCleanup, findIndexNearCap, findMemoryIssues } from './cleanup'
 import { readLinkedFile } from './files'
 import { readInventory } from './inventory'
 import { readProjectsGit } from './git'
@@ -258,6 +258,7 @@ export const serveContextViewer = ({
                 home,
                 findings: findCleanup(home, projects, git),
                 memory: findMemoryIssues(projects, (one) => readProjectMemory(home, one)),
+                nearCap: findIndexNearCap(projects, (one) => readProjectMemory(home, one)),
               }),
             )
             .catch((error: unknown) => json(response, { error: String(error) }, 500))

@@ -7,11 +7,11 @@ export const fr: Strings = {
   locale: 'fr-FR',
 
   titles: {
-    cleanup: 'Ménage — claude-context',
-    welcome: 'claude-context — chaque couche qu’une session charge',
-    projects: 'Projets — claude-context',
-    project: 'Projet — claude-context',
-    session: 'Couches de la session — claude-context',
+    cleanup: 'Ménage — Claude Context Viewer',
+    welcome: 'Claude Context Viewer — chaque couche qu’une session charge',
+    projects: 'Projets — Claude Context Viewer',
+    project: 'Projet — Claude Context Viewer',
+    session: 'Couches de la session — Claude Context Viewer',
   },
 
   header: {
@@ -85,7 +85,23 @@ export const fr: Strings = {
 
   welcome: {
     tagline:
-      'Chaque session Claude Code s’ouvre sur une pile de contexte que vous ne voyez jamais : un system prompt, les fichiers CLAUDE.md trouvés, l’index de votre mémoire automatique, les outils et skills disponibles. Cet outil lit les transcriptions sur le disque et étale cette pile — par projet, par session, couche par couche, jusqu’au texte exact.',
+      'Chaque session Claude Code s’ouvre sur une pile de contexte que vous ne voyez jamais, et remplit une fenêtre dont on n’entend parler que lorsqu’elle déborde. Cet outil lit les transcriptions sur le disque et montre les deux : la pile couche par couche, jusqu’au texte exact, et la fenêtre telle que l’API l’a mesurée, requête après requête.',
+    inside: 'ce que vous y trouverez',
+    finds: [
+      {
+        title: 'La fenêtre, mesurée',
+        text: 'Ce que chaque requête a vraiment envoyé, les compactions sur la courbe, et les résultats d’outils qui pèsent le plus.',
+      },
+      {
+        title: 'La pile, couche par couche',
+        text: 'System prompt, fichiers CLAUDE.md, index de la mémoire, outils et schémas MCP : chacun pesé, chacun lisible.',
+      },
+      {
+        title: 'La mémoire, vérifiée',
+        text: 'Liens cassés, fichiers absents de l’index, MEMORY.md coupé à 200 lignes, avec le prompt qui les corrige.',
+      },
+    ],
+    terminal: 'Aussi dans le terminal :',
     chooseFolder: 'choisir un dossier Claude',
     loadingHomes: 'des dossiers Claude de cette machine',
     default: 'par défaut',
@@ -111,7 +127,7 @@ export const fr: Strings = {
     lesson2: {
       title: 'Une conversation est une boîte qui se remplit',
       p1: 'Le modèle n’a aucune mémoire entre deux tours. À chaque message envoyé, toute la conversation repart : la pile de départ, tout ce que vous avez dit, tout ce que Claude a répondu, chaque fichier lu en chemin. C’est la fenêtre de contexte, et elle est finie.',
-      p2: 'À mesure qu’elle se remplit, la place restante pour répondre diminue. Quand cela devient serré, Claude Code replie les tours les plus anciens en un résumé et continue à partir de là. La pile de départ ne part jamais : elle est payée à chaque tour, d’où l’intérêt d’en connaître la taille.',
+      p2: 'À mesure qu’elle se remplit, la place restante pour répondre diminue. Quand cela devient serré, Claude Code replie les tours les plus anciens en un résumé et continue à partir de là. La pile de départ ne part jamais : elle est payée à chaque tour, d’où l’intérêt d’en connaître la taille. La page d’une session dessine ce remplissage en courbe, à partir de ce que l’API a compté.',
     },
     lesson3: {
       title: 'Un token est un morceau de texte, pas un mot',
@@ -195,12 +211,12 @@ export const fr: Strings = {
     ],
     explain:
       'Un mot fréquent fait un morceau ; un mot rare, un nom, une extension de fichier se découpent en plusieurs. Les coupes dessinées ici sont illustratives — un vrai tokenizer choisit les siennes, et le code ou une autre langue coûtent plus de morceaux par mot.',
-    eyebrowCount: 'comment cette page compte',
+    eyebrowCount: 'comment un texte est pesé',
     characters: (n: number) => `${n} caractères`,
     tokens: (n: number) => `≈ ${n} tokens`,
-    ruleTitle: 'Caractères ÷ 4.',
+    ruleTitle: 'Mesuré, ou pesé.',
     ruleExplain:
-      'Chaque ≈ de ce site suit cette règle — les transcriptions contiennent du texte, pas des tokens, et quatre caractères par token est une bonne moyenne pour de la prose anglaise. C’est un peu généreux pour du code et un peu court pour d’autres langues, dont le français.',
+      'Un chiffre sans signe est ce que l’API a compté pour une requête : la fenêtre, son pic, la courbe. Un chiffre précédé de ≈ est un texte pesé à caractères ÷ 4 — une couche, un fichier, une mémoire — parce que l’API donne un total par requête, pas le poids de chacune de ses parties. Quatre caractères par token est une bonne moyenne pour de la prose anglaise ; c’est un peu généreux pour du code et un peu court pour d’autres langues, dont le français.',
   },
 
   projects: {
@@ -231,6 +247,33 @@ export const fr: Strings = {
       memory: 'Mémoire',
       transcripts: 'Transcriptions',
       lastActive: 'Dernière activité',
+      start: 'Au départ',
+    },
+    startHint:
+      'Ce que sa session la plus récente contenait à son premier envoi, mesuré par l’API : toute la pile de départ et le premier message.',
+    organised: 'Comment le dossier Claude est organisé',
+    chips: { all: 'Tous', memory: 'Avec mémoire', look: 'À regarder' },
+    chipsAria: 'Quels projets afficher',
+    worktrees: (n: number) => (n === 1 ? '1 worktree' : `${n} worktrees`),
+    worktreesHold: (sessions: number) => (sessions === 1 ? '1 session' : `${sessions} sessions`),
+    look: {
+      title: 'à regarder d’abord',
+      loading: 'Recherche de ce qui ne tient pas…',
+      none: 'Rien à signaler : aucun dossier à ranger, et chaque mémoire tient debout.',
+      tidy: (n: number) => (n === 1 ? '1 dossier à ranger' : `${n} dossiers à ranger`),
+      tidyHint: 'worktrees supprimés, dossiers vides, copies d’une mémoire',
+      openCleanup: 'Ouvrir le ménage',
+      problems: (n: number) =>
+        n === 1 ? '1 incohérence dans sa mémoire' : `${n} incohérences dans sa mémoire`,
+      cut: (lines: number) => `MEMORY.md est coupé : 200 lignes chargées sur ${lines}`,
+      near: (lines: number) => `MEMORY.md à ${lines} lignes sur 200`,
+      more: (n: number) => (n === 1 ? 'et 1 autre projet' : `et ${n} autres projets`),
+    },
+    palette: {
+      open: 'Aller à un projet',
+      placeholder: 'Aller à un projet…',
+      none: 'Aucun projet de ce nom.',
+      hint: '↑ ↓ pour choisir, Entrée pour ouvrir',
     },
     temporary: 'temporaire',
     pause: 'Pause',
@@ -501,6 +544,7 @@ export const fr: Strings = {
   },
   promote: {
     title: 'Promouvoir vers le projet',
+    button: 'Promouvoir',
     text: 'La mémoire est locale à cet ordinateur, plafonnée et invisible en revue. Une décision qui vaut pour tout le projet a sa place dans le dépôt, versionnée et partagée : le CLAUDE.md, une règle .claude/rules, ou la doc. Ce prompt demande à Claude de classer chaque mémoire et de proposer les déplacements, sans rien modifier avant votre accord. Ne restent en mémoire que les préférences personnelles et les cas isolés, qui finissent par se périmer.',
     label: 'prompt de promotion',
     readOnly:
@@ -532,6 +576,7 @@ export const fr: Strings = {
   },
   audit: {
     title: 'Audit des contradictions',
+    button: 'Auditer',
     text: 'Les vérifications automatiques de cette page portent sur la forme : liens, index, frontmatter. Elles ne voient pas deux mémoires qui se contredisent, ni un fait que le code a démenti depuis. Ça, seul Claude peut le lire : ce prompt lui demande de tout relire, de vérifier contre le dépôt, puis de proposer des corrections sans rien modifier avant votre accord.',
     readOnly:
       'Mode lecture seule : tu ne peux rien modifier. Rends seulement le rapport, avec les corrections proposées.',
@@ -605,7 +650,12 @@ export const fr: Strings = {
     sharedAfter: ', et non un dossier à elles.',
     indexExplain:
       'MEMORY.md est chargé au début de chaque session, jusqu’à ses 200 premières lignes ou 25 Ko — sa taille est un coût fixe à chaque fois, et ce qui dépasse n’est jamais vu. Les fichiers individuels ne sont chargés que lorsqu’ils semblent pertinents.',
-    doNotAddUp: (n: number) => `${n} incohérences`,
+    chips: { all: 'Toutes', fix: 'À corriger', untyped: 'sans type' },
+    chipsAria: 'Quelles mémoires afficher',
+    indexBadge: 'index',
+    indexAbout: (entries: number) =>
+      `${entries} ${entries === 1 ? 'entrée' : 'entrées'}, chargé au début de chaque session`,
+    nothing: 'Aucune mémoire de ce type.',
   },
 
   instructions: {

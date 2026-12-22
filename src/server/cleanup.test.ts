@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { MemoryReport, ProjectSummary } from '../shared/types'
-import { findCleanup, findMemoryIssues } from './cleanup'
+import { findCleanup, findIndexNearCap, findMemoryIssues } from './cleanup'
 import { fixture } from './testing'
 
 const NOW = Date.parse('2026-12-09T00:00:00Z')
@@ -19,6 +19,7 @@ const project = (slug: string, over: Partial<ProjectSummary>): ProjectSummary =>
   isWorktree: false,
   parent: null,
   isTransient: false,
+  start: null,
   ...over,
 })
 
@@ -127,4 +128,29 @@ test('memory problems are counted per project, worst first, clean ones left out'
       ['one', 1, { orphan: 1 }],
     ],
   )
+})
+
+test('an index cut by its cap, or four fifths of the way there, is worth a look', () => {
+  const report = (lines: number, loadedLines: number, cutBy: 'lines' | null) =>
+    ({ index: { lines, loadedLines, cutBy } }) as MemoryReport
+  const reports: Record<string, MemoryReport> = {
+    cut: report(240, 200, 'lines'),
+    near: report(160, 160, null),
+    short: report(40, 40, null),
+    bare: { index: null } as MemoryReport,
+  }
+  const found = findIndexNearCap(
+    [
+      project('cut', { memoryFiles: 9 }),
+      project('near', { memoryFiles: 5 }),
+      project('short', { memoryFiles: 2 }),
+      project('bare', { memoryFiles: 1 }),
+      project('tmp', { memoryFiles: 3, isTransient: true }),
+    ],
+    (slug) => reports[slug] ?? reports.cut ?? null,
+  )
+  assert.deepEqual(found, [
+    { slug: 'cut', label: 'cut', lines: 240, cut: true },
+    { slug: 'near', label: 'near', lines: 160, cut: false },
+  ])
 })

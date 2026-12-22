@@ -113,6 +113,33 @@ export const Button = ({
   </button>
 )
 
+/** One way of narrowing a list, with how many entries it keeps. Pressed is the one in force. */
+export const Chip = ({
+  label,
+  count,
+  pressed,
+  onPress,
+}: {
+  label: string
+  count: number
+  pressed: boolean
+  onPress: () => void
+}) => (
+  <button
+    type="button"
+    aria-pressed={pressed}
+    onClick={onPress}
+    className={cx(
+      'rounded-full border px-3 py-1 whitespace-nowrap transition-colors',
+      pressed
+        ? 'border-line bg-panel font-medium shadow-card'
+        : 'border-transparent text-muted hover:bg-panel',
+    )}
+  >
+    {label} <span className="ml-0.5 tabular-nums opacity-60">{count}</span>
+  </button>
+)
+
 /**
  * Copies text, and says so for a moment. The clipboard is refused in a few contexts — so the
  * fallback is `onRefused`, which the caller uses to select the field holding the same text, and a

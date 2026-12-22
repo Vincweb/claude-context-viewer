@@ -20,6 +20,7 @@ const project = (slug: string, cwd: string | null, label: string): ProjectSummar
   isWorktree: false,
   parent: null,
   isTransient: false,
+  start: null,
 })
 
 const projects = [
