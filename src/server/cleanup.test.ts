@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { MemoryReport, ProjectSummary } from '../shared/types'
-import { findCleanup, findIndexNearCap, findMemoryIssues } from './cleanup'
+import { findCleanup, findIndexNearCap, findMemoryIssues, readOnce } from './cleanup'
 import { fixture } from './testing'
 
 const NOW = Date.parse('2026-12-09T00:00:00Z')
@@ -153,4 +153,18 @@ test('an index cut by its cap, or four fifths of the way there, is worth a look'
     { slug: 'cut', label: 'cut', lines: 240, cut: true },
     { slug: 'near', label: 'near', lines: 160, cut: false },
   ])
+})
+
+test('a memory folder is read once, however many walks ask for it', () => {
+  const asked: string[] = []
+  const read = readOnce((slug: string) => {
+    asked.push(slug)
+    return slug === 'empty' ? null : slug.length
+  })
+  assert.equal(read('app'), 3)
+  assert.equal(read('app'), 3)
+  // No memory folder is an answer too, and is not asked for again.
+  assert.equal(read('empty'), null)
+  assert.equal(read('empty'), null)
+  assert.deepEqual(asked, ['app', 'empty'])
 })

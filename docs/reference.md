@@ -132,7 +132,8 @@ time fades in. All of it is skipped under `prefers-reduced-motion`.
 
 ## Checks and releases
 
-CI runs lint, type-check, the tests and the build, then a smoke test of the built server: it points
+CI checks the formatting, lints, type-checks, runs the tests, holds the code to its code-atlas
+baseline and builds, then runs a smoke test of the built server: it points
 the CLI at a fixture Claude folder and asserts the page comes up, the project and its memory are
 read back, a cross-site request and a request addressed to a foreign host are both refused, and
 nothing in the folder was written to.

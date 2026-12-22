@@ -73,6 +73,19 @@ export const useSession = (home: string, slug: string, id: string) =>
 export const useCleanup = (home: string) =>
   useQuery({ queryKey: ['cleanup', home], queryFn: () => fetchCleanup(home), enabled: !!home })
 
+/**
+ * The same findings, for the summary above the project list. Held under a key of its own: the
+ * walk behind it asks git about every worktree, and a page left open beside a working session
+ * should not start it again every few seconds. See `LOOK_EVERY_MS`.
+ */
+export const useLookFirst = (home: string) =>
+  useQuery({
+    queryKey: ['look', home],
+    queryFn: () => fetchCleanup(home),
+    staleTime: 60_000,
+    enabled: !!home,
+  })
+
 /** A walk of the skill and agent folders, so it only runs when that tab is opened. */
 export const useInventory = (home: string, slug: string, enabled: boolean) =>
   useQuery({

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { cleanupPath, projectPath } from '../../shared/routes'
 import { useT } from '../i18n'
 import { looksOf, type Look } from '../projects'
-import { useCleanup } from '../queries'
+import { useLookFirst } from '../queries'
 import { Eyebrow, Link, Muted, Panel } from './ui'
 
 /** Past this many projects the panel would be the page; the rest are one click away. */
@@ -38,7 +38,7 @@ const LookRow = ({ look, home }: { look: Look; home: string }) => {
  */
 export const LookFirst = ({ home }: { home: string }) => {
   const t = useT()
-  const { data, isPending, error } = useCleanup(home)
+  const { data, isPending, error } = useLookFirst(home)
   // Nothing useful to say about a failure here: the cleanup page says it, and the table stands.
   if (error) return null
 

@@ -173,6 +173,22 @@ export const findMemoryIssues = (
     })
     .sort((a, b) => b.total - a.total)
 
+/**
+ * A reader that reads each project once. The two walks below go over the same memory folders, and
+ * reading one means opening every file in it.
+ */
+export const readOnce = <T>(read: (slug: string) => T) => {
+  const seen = new Map<string, T>()
+  return (slug: string) => {
+    let found = seen.get(slug)
+    if (found === undefined) {
+      found = read(slug)
+      seen.set(slug, found)
+    }
+    return found
+  }
+}
+
 /** From this share of the line cap up, an index is worth a look before it is cut. */
 const NEAR = 0.8
 

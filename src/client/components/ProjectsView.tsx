@@ -11,7 +11,7 @@ import {
   type ProjectChip,
   type Filter,
 } from '../projects'
-import { useCleanup, useProjects } from '../queries'
+import { useLookFirst, useProjects } from '../queries'
 import type { Watch } from '../watch'
 import { LookFirst } from './LookFirst'
 import { Modal } from './Modal'
@@ -26,7 +26,7 @@ const CHIPS: ProjectChip[] = ['all', 'memory', 'look']
 export const ProjectsView = ({ home, watch }: { home: string; watch: Watch }) => {
   const t = useT()
   const { data, error, isPending } = useProjects(home)
-  const found = useCleanup(home).data
+  const found = useLookFirst(home).data
   const [query, setQuery] = useState('')
   const [chip, setChip] = useState<ProjectChip>('all')
   // Hidden by default: anything driving the CLI headlessly gets a throwaway directory per run,

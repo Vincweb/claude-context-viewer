@@ -9,6 +9,12 @@ export type WatchStatus = 'connecting' | 'live' | 'off'
  */
 export const APPLY_AFTER_MS = 9000
 
+/**
+ * The summary above the project list follows at a slower pace than the table: finding what to tidy
+ * asks git about every worktree, and a folder a session is writing to changes every few seconds.
+ */
+const LOOK_EVERY_MS = 60_000
+
 /** Keys that describe one project folder, and so go stale together when its files change. */
 const PER_PROJECT = ['project', 'instructions', 'extras', 'session']
 
@@ -54,6 +60,29 @@ export const useWatch = (home: string): Watch => {
   const timer = useRef<number | null>(null)
   // Read by the stream's handler, which is set up once per folder rather than per render.
   const pausedRef = useRef(paused)
+  const look = useRef<{ at: number; timer: number | null }>({ at: 0, timer: null })
+
+  // At once when the last refresh is old enough, otherwise once when it will be: a change is
+  // never dropped, and a run of them costs one refresh a minute.
+  const refreshLook = useCallback(() => {
+    const state = look.current
+    const refresh = () => {
+      state.timer = null
+      state.at = Date.now()
+      void client.invalidateQueries({ queryKey: ['look', home] })
+    }
+    const wait = state.at + LOOK_EVERY_MS - Date.now()
+    if (wait <= 0) refresh()
+    else state.timer ??= window.setTimeout(refresh, wait)
+  }, [client, home])
+
+  useEffect(() => {
+    const state = look.current
+    return () => {
+      if (state.timer !== null) window.clearTimeout(state.timer)
+      state.timer = null
+    }
+  }, [home])
 
   const apply = useCallback(() => {
     if (timer.current !== null) {
@@ -70,10 +99,11 @@ export const useWatch = (home: string): Watch => {
     void client.invalidateQueries({ queryKey: ['homes'] })
     void client.invalidateQueries({ queryKey: ['git', home] })
     void client.invalidateQueries({ queryKey: ['cleanup', home] })
+    refreshLook()
     for (const slug of changed)
       for (const key of PER_PROJECT)
         void client.invalidateQueries({ queryKey: slug ? [key, home, slug] : [key, home] })
-  }, [client, home])
+  }, [client, home, refreshLook])
 
   // The countdown fires from outside React, so it reaches the current `apply` through a ref.
   const latest = useRef(apply)
