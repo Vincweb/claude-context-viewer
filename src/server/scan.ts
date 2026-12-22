@@ -24,6 +24,7 @@ import {
   resolveTranscript,
   sessionIdOf,
 } from './paths'
+import { cleanPrompt, isTitleRecord, recordedTitle } from './titles'
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -101,30 +102,45 @@ const readTail = (file: string) => {
   }
 }
 
+/** The record types that carry a title, as they are spelled on a transcript line. */
+const TITLE_MARKS = ['"custom-title"', '"ai-title"', '"agent-name"']
+
+const titleRecords = (lines: string[]) =>
+  lines
+    .filter((line) => TITLE_MARKS.some((mark) => line.includes(mark)))
+    .map(parseLine)
+    .filter((record) => record !== null)
+
 /**
- * When a session last recorded something, taken from the transcript rather than the file's date.
+ * What the end of a transcript says: when the session last recorded something, and what it is
+ * called.
  *
- * The two disagree: a file gets touched by a session that is resumed and writes nothing, and by
- * anything that copies it, so its date can sit days after the last thing anyone said. The last
- * record that carries a timestamp is what the session itself claims. The file's date remains the
- * fallback, for a transcript whose tail holds no timestamp at all.
+ * The date is taken from the transcript rather than from the file, because the two disagree: a
+ * file gets touched by a session that is resumed and writes nothing, and by anything that copies
+ * it, so its date can sit days after the last thing anyone said. The last record that carries a
+ * timestamp is what the session itself claims. The file's date remains the fallback, for a
+ * transcript whose tail holds no timestamp at all.
+ *
+ * The title is here too, and nowhere near the start: the client writes it again as the session
+ * goes on, so the latest one is always within reach of the end.
  */
-const lastRecordAt = (file: string, mtime: Date) => {
+const endOf = (file: string, mtime: Date) => {
   let tail: { text: string; fromStart: boolean }
   try {
     tail = readTail(file)
   } catch {
-    return mtime.toISOString()
+    return { lastActive: mtime.toISOString(), title: null }
   }
   const lines = tail.text.split('\n')
   // Unless the read caught the whole file it began mid-record, and that fragment cannot parse.
   if (!tail.fromStart) lines.shift()
+  const title = recordedTitle(titleRecords(lines))
   for (let index = lines.length - 1; index >= 0; index -= 1) {
     const record = parseLine(lines[index] ?? '')
     const stamp = record ? asString(record.timestamp) : null
-    if (stamp && !Number.isNaN(Date.parse(stamp))) return stamp
+    if (stamp && !Number.isNaN(Date.parse(stamp))) return { lastActive: stamp, title }
   }
-  return mtime.toISOString()
+  return { lastActive: mtime.toISOString(), title }
 }
 
 const firstPromptOf = (record: Record<string, unknown>) => {
@@ -169,19 +185,26 @@ const peek = (file: string) => {
     memoryNamed: null as string | null,
   }
 
-  for (const line of readHead(file).split('\n')) {
+  const head = readHead(file).split('\n')
+  for (const line of head) {
     const record = parseLine(line)
     if (!record) continue
     meta.cwd ??= asString(record.cwd)
     meta.gitBranch ??= asString(record.gitBranch)
     meta.cliVersion ??= asString(record.version)
     meta.startedAt ??= asString(record.timestamp)
-    meta.firstPrompt ??= firstPromptOf(record)
-    if (record.type === 'custom-title') meta.title ??= asString(record.customTitle)
+    // The first prompt that still says something once its envelope is off: a record holding
+    // only a client's notice is passed over for the next one.
+    if (meta.firstPrompt === null) {
+      const typed = firstPromptOf(record)
+      meta.firstPrompt = (typed === null ? '' : cleanPrompt(typed).text) || null
+    }
 
     // The memory folder a session actually loads from — a worktree's is not its own.
     meta.memoryIndex ??= autoMemOf(record)
   }
+  // Only a short session has its title this early; `endOf` is where a long one keeps it.
+  meta.title = recordedTitle(titleRecords(head))
 
   // Not in the head: read on, but parse only the lines that can hold it.
   if (!meta.memoryIndex) {
@@ -209,12 +232,7 @@ const transcriptsIn = (dir: string) =>
     .map((entry) => {
       const file = path.join(dir, entry.name)
       const stat = fs.statSync(file)
-      return {
-        file,
-        id: sessionIdOf(entry.name),
-        bytes: stat.size,
-        lastActive: lastRecordAt(file, stat.mtime),
-      }
+      return { file, id: sessionIdOf(entry.name), bytes: stat.size, ...endOf(file, stat.mtime) }
     })
     .sort((a, b) => Date.parse(b.lastActive) - Date.parse(a.lastActive))
 
@@ -271,7 +289,7 @@ export const scanProjects = (home: string): ProjectSummary[] =>
 export const readSessions = (home: string, slug: string): SessionSummary[] | null => {
   const dir = resolveProject(home, slug)
   if (!dir) return null
-  return transcriptsIn(dir).map(({ file, id, bytes, lastActive }) => {
+  return transcriptsIn(dir).map(({ file, id, bytes, lastActive, title }) => {
     const meta = peek(file)
     return {
       id,
@@ -281,7 +299,7 @@ export const readSessions = (home: string, slug: string): SessionSummary[] | nul
       gitBranch: meta.gitBranch,
       cliVersion: meta.cliVersion,
       firstPrompt: meta.firstPrompt,
-      title: meta.title,
+      title: title ?? meta.title,
     }
   })
 }
@@ -312,7 +330,9 @@ const withOrigins = (home: string, report: MemoryReport): MemoryReport => {
       )
       if (!slug) found.set(origin.sessionId, null)
       else {
-        const meta = peek(path.join(projectsHome(home), slug, `${origin.sessionId}.jsonl`))
+        const file = path.join(projectsHome(home), slug, `${origin.sessionId}.jsonl`)
+        const meta = peek(file)
+        const end = endOf(file, fs.statSync(file).mtime)
         const cwd = meta.cwd
         found.set(origin.sessionId, {
           ...origin,
@@ -320,7 +340,7 @@ const withOrigins = (home: string, report: MemoryReport): MemoryReport => {
           cwd,
           cwdExists: !!cwd && fs.existsSync(cwd),
           isWorktree: looksLikeWorktree(cwd ?? slug),
-          title: meta.title ?? meta.firstPrompt,
+          title: end.title ?? meta.title ?? meta.firstPrompt,
         })
       }
     }
@@ -470,6 +490,7 @@ export const readSession = (home: string, slug: string, id: string): SessionPayl
   let last: ApiRequests['last'] = null
   let since = 0
   let kept = new Set<string>()
+  const titles: Record<string, unknown>[] = []
 
   for (const line of fs.readFileSync(file, 'utf8').split('\n')) {
     const record = parseLine(line)
@@ -479,6 +500,7 @@ export const readSession = (home: string, slug: string, id: string): SessionPayl
 
     if (record.type === 'user') messages.user += 1
     if (record.type === 'assistant') messages.assistant += 1
+    if (isTitleRecord(record)) titles.push(record)
 
     if (record.type === 'attachment' && isRecord(record.attachment)) {
       const type = asString(record.attachment.type)
@@ -599,7 +621,7 @@ export const readSession = (home: string, slug: string, id: string): SessionPayl
       gitBranch: meta.gitBranch,
       cliVersion: meta.cliVersion,
       firstPrompt: meta.firstPrompt,
-      title: meta.title,
+      title: recordedTitle(titles) ?? meta.title,
     },
     cwd: meta.cwd,
     isWorktree: looksLikeWorktree(meta.cwd ?? slug),

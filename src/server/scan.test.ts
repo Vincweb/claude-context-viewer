@@ -322,3 +322,36 @@ test('the request shapes a session sent are read back, with the last one in full
     fs.rmSync(file)
   }
 })
+
+test('a session is called by the title at the end of its transcript, past any envelope', () => {
+  const id = '00000000-0000-4000-8000-00000000000b'
+  const file = path.join(home, 'projects', CHECKOUT, `${id}.jsonl`)
+  const at = '2026-02-04T00:00:00.000Z'
+  // Long enough that the title sits outside the head a listing reads first.
+  const filler = record({ type: 'assistant', timestamp: at, pad: 'x'.repeat(2000) }).repeat(200)
+  const opening =
+    prompt('<system-reminder>\nYou are in a worktree.\n</system-reminder>', at, '/Users/me/app') +
+    prompt(
+      '<relay from="coordinator" reason="spawn"><note>Rework the import screen.</note></relay>',
+      at,
+      '/Users/me/app',
+    )
+  fs.writeFileSync(file, opening + filler)
+  try {
+    const before = readSessions(home, CHECKOUT)?.find((session) => session.id === id)
+    assert.equal(before?.title, null)
+    assert.equal(before?.firstPrompt, 'Rework the import screen.')
+
+    fs.appendFileSync(
+      file,
+      record({ type: 'ai-title', aiTitle: 'Import screen', sessionId: id }) +
+        record({ type: 'custom-title', customTitle: 'Rework the import screen' }) +
+        record({ type: 'assistant', timestamp: at }),
+    )
+    const after = readSessions(home, CHECKOUT)?.find((session) => session.id === id)
+    assert.equal(after?.title, 'Rework the import screen')
+    assert.equal(readSession(home, CHECKOUT, id)?.session.title, 'Rework the import screen')
+  } finally {
+    fs.rmSync(file)
+  }
+})
