@@ -2,9 +2,9 @@ import { useT } from '../i18n'
 
 const TINTS = [
   'bg-accent-soft text-accent',
-  'bg-[#e9f0f8] text-[#2f5f9a]',
-  'bg-[#e6f1ee] text-[#2f6b5c]',
-  'bg-[#f6f0dc] text-[#7a5d0c]',
+  'bg-[light-dark(#e9f0f8,#1f2d3f)] text-[light-dark(#2f5f9a,#94bbea)]',
+  'bg-[light-dark(#e6f1ee,#1d322c)] text-[light-dark(#2f6b5c,#8cc7b6)]',
+  'bg-[light-dark(#f6f0dc,#352c13)] text-[light-dark(#7a5d0c,#dcb95c)]',
 ]
 
 /** How this page counts: the characters of a layer, four at a time. */

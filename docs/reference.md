@@ -167,6 +167,12 @@ The summary above the project list follows at a slower pace, once a minute at mo
 to tidy asks git about every worktree, and a folder a session is writing to changes every few
 seconds.
 
+## Theme and language
+
+Both are switches at the foot of the page, remembered by the browser and never sent anywhere. The
+theme follows the system unless it is set to light or dark, and changes with it while the page is
+open. The language starts on the browser's, English or French.
+
 ## Checks and releases
 
 CI checks the formatting, lints, type-checks, runs the tests, holds the code to its code-atlas

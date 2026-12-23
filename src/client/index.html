@@ -9,6 +9,14 @@
       content="See every layer Claude Code loads into a session (system prompt, CLAUDE.md, auto-memory, tools, skills) and the window as the API measured it."
     />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <!-- A forced theme is set before the first paint, so the page never flashes the other one.
+         The key and the values are those of theme.ts; a test reads this file for them. -->
+    <script>
+      try {
+        const theme = localStorage.getItem('claude-context.theme')
+        if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme
+      } catch {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

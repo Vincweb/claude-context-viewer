@@ -39,7 +39,7 @@ export const Modal = ({
       onClick={(event) => {
         if (event.target === ref.current) onClose()
       }}
-      className="m-auto w-[min(780px,92vw)] rounded-xl border border-line bg-panel p-0 text-text shadow-lift backdrop:bg-text/25 open:animate-pop"
+      className="m-auto w-[min(780px,92vw)] rounded-xl border border-line bg-panel p-0 text-text shadow-lift backdrop:bg-scrim open:animate-pop"
     >
       <div className="flex items-start justify-between gap-4 border-b border-line px-5 py-4">
         <div className="flex min-w-0 items-start gap-2.5">

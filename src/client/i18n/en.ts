@@ -30,6 +30,11 @@ export const en = {
     localOnly: 'reads your transcripts locally, writes nothing',
   },
 
+  theme: {
+    label: 'Theme',
+    names: { system: 'Follow the system', light: 'Light', dark: 'Dark' },
+  },
+
   viewer: { label: 'View', rendered: 'Rendered', source: 'Source' },
 
   link: {

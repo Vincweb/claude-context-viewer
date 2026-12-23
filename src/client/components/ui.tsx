@@ -104,7 +104,7 @@ export const Button = ({
     className={cx(
       'rounded-lg border px-3 py-1.5 font-medium transition-colors disabled:opacity-50',
       primary
-        ? 'border-accent bg-accent text-white hover:brightness-110'
+        ? 'border-accent bg-accent text-on-accent hover:brightness-110'
         : 'border-line bg-panel text-text hover:bg-code-bg',
       className,
     )}

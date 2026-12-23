@@ -81,7 +81,7 @@ export const Palette = ({ home }: { home: string }) => {
         onClick={(event) => {
           if (event.target === dialog.current) close()
         }}
-        className="mx-auto mt-[14vh] w-[min(560px,92vw)] rounded-xl border border-line bg-panel p-0 text-text shadow-lift backdrop:bg-text/25 open:animate-pop"
+        className="mx-auto mt-[14vh] w-[min(560px,92vw)] rounded-xl border border-line bg-panel p-0 text-text shadow-lift backdrop:bg-scrim open:animate-pop"
       >
         <input
           type="search"

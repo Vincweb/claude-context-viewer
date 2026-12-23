@@ -43,7 +43,7 @@ export const AssemblyDiagram = () => {
             className="animate-rise flex gap-3 px-3 py-2.5"
             style={{
               animationDelay: `${150 + index * 120}ms`,
-              background: `color-mix(in srgb, ${group.color} 9%, white)`,
+              background: `color-mix(in srgb, ${group.color} 9%, var(--color-panel))`,
             }}
           >
             <span

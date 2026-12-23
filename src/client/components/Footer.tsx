@@ -2,10 +2,11 @@ import { cx } from '../cx'
 import { LANGS, setLang, useLang, useT, type Lang } from '../i18n'
 import { PRODUCT } from '../title'
 import { Logo } from './Logo'
+import { ThemeSwitch } from './ThemeSwitch'
 
 const LABEL: Record<Lang, string> = { en: 'EN', fr: 'FR' }
 
-/** The version that was built, the licence, and the one setting the page has: its language. */
+/** The version that was built, the licence, and the two settings the page has: theme, language. */
 export const Footer = () => {
   const t = useT()
   const lang = useLang()
@@ -31,25 +32,28 @@ export const Footer = () => {
         </span>
         <span className="hidden sm:inline">{t.footer.localOnly}</span>
 
-        <div
-          role="group"
-          aria-label={t.footer.language}
-          className="ml-auto flex rounded-full border border-line bg-panel p-0.5"
-        >
-          {LANGS.map((code) => (
-            <button
-              key={code}
-              type="button"
-              aria-pressed={lang === code}
-              onClick={() => setLang(code)}
-              className={cx(
-                'rounded-full px-2.5 py-0.5 font-medium transition-colors',
-                lang === code ? 'bg-text text-bg' : 'text-muted hover:text-text',
-              )}
-            >
-              {LABEL[code]}
-            </button>
-          ))}
+        <div className="ml-auto flex gap-2">
+          <ThemeSwitch />
+          <div
+            role="group"
+            aria-label={t.footer.language}
+            className="flex rounded-full border border-line bg-panel p-0.5"
+          >
+            {LANGS.map((code) => (
+              <button
+                key={code}
+                type="button"
+                aria-pressed={lang === code}
+                onClick={() => setLang(code)}
+                className={cx(
+                  'rounded-full px-2.5 py-0.5 font-medium transition-colors',
+                  lang === code ? 'bg-text text-bg' : 'text-muted hover:text-text',
+                )}
+              >
+                {LABEL[code]}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
     </footer>

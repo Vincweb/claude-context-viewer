@@ -2,33 +2,37 @@
 @source './';
 
 /*
- * One light theme, in Claude's colours: cream ground, near-black ink, clay as the accent. Two clays
- * on purpose — the bright one is a fill (bands, logo), the deep one is for text and buttons, where
- * the bright one would not clear contrast on cream.
+ * Claude's colours, in two lights: near-black ink on cream, or cream ink on a warm near-black, with
+ * clay as the accent. Each colour that changes carries both values, light first, and `color-scheme`
+ * on the root picks one. Two clays on purpose — the bright one is a fill (bands, logo) and never
+ * changes, the other is for text and buttons: deeper on cream, lighter on black, to clear contrast.
  *
  * The five series hues are categorical slots in the order the page draws them — the ordering is
  * what keeps adjacent pairs apart for colour-vision deficiencies, so they are assigned to groups
  * in a fixed order and never cycled.
  */
 @theme {
-  --color-bg: #faf9f5;
-  --color-panel: #ffffff;
-  --color-raised: #fffdf9;
-  --color-line: #e8e6dc;
+  --color-bg: light-dark(#faf9f5, #1f1e1c);
+  --color-panel: light-dark(#ffffff, #282724);
+  --color-raised: light-dark(#fffdf9, #2e2d29);
+  --color-line: light-dark(#e8e6dc, #3a3935);
   /* For a rule repeated on every row of a long table, where `line` reads as a grid. */
-  --color-line-soft: #f1efe6;
-  --color-line-strong: #cfcbbd;
-  --color-text: #141413;
-  --color-muted: #5e5d59;
-  --color-faint: #87857c;
-  --color-accent: #a8482a;
-  --color-accent-soft: #fbefe8;
+  --color-line-soft: light-dark(#f1efe6, #31302c);
+  --color-line-strong: light-dark(#cfcbbd, #57554e);
+  --color-text: light-dark(#141413, #f2f0e8);
+  --color-muted: light-dark(#5e5d59, #b5b2a7);
+  --color-faint: light-dark(#87857c, #939086);
+  --color-accent: light-dark(#a8482a, #e8967a);
+  --color-accent-soft: light-dark(#fbefe8, #3d271e);
+  --color-on-accent: light-dark(#ffffff, #1f1e1c);
   --color-clay: #d97757;
-  --color-code-bg: #f5f3ec;
-  --color-sand: #ead9bd;
+  --color-code-bg: light-dark(#f5f3ec, #32312d);
+  --color-sand: light-dark(#ead9bd, #cbb793);
   --color-bark: #a67c52;
-  --color-warn-bg: #fbf1e3;
-  --color-warn-line: #e6c795;
+  --color-warn-bg: light-dark(#fbf1e3, #362a18);
+  --color-warn-line: light-dark(#e6c795, #75592c);
+  /* What a dialog lays over the page: it darkens in both themes, so it is not the ink. */
+  --color-scrim: light-dark(rgb(20 20 19 / 0.25), rgb(0 0 0 / 0.6));
 
   --color-series-system: #5c8fcf;
   --color-series-instructions: #d97757;
@@ -40,8 +44,12 @@
   --font-serif: 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', Palatino, Georgia, serif;
   --font-mono: ui-monospace, 'SF Mono', Menlo, monospace;
 
-  --shadow-card: 0 1px 2px rgb(20 20 19 / 0.05), 0 1px 1px rgb(20 20 19 / 0.03);
-  --shadow-lift: 0 8px 20px -8px rgb(20 20 19 / 0.16), 0 2px 4px rgb(20 20 19 / 0.05);
+  --shadow-card:
+    0 1px 2px light-dark(rgb(20 20 19 / 0.05), rgb(0 0 0 / 0.3)),
+    0 1px 1px light-dark(rgb(20 20 19 / 0.03), rgb(0 0 0 / 0.2));
+  --shadow-lift:
+    0 8px 20px -8px light-dark(rgb(20 20 19 / 0.16), rgb(0 0 0 / 0.6)),
+    0 2px 4px light-dark(rgb(20 20 19 / 0.05), rgb(0 0 0 / 0.3));
 
   --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
 
@@ -102,8 +110,18 @@
 }
 
 @layer base {
+  /*
+   * The page follows the system unless it was told otherwise: `data-theme` on <html> is that word
+   * (theme.ts), set before the first paint by index.html.
+   */
   :root {
+    color-scheme: light dark;
+  }
+  :root[data-theme='light'] {
     color-scheme: light;
+  }
+  :root[data-theme='dark'] {
+    color-scheme: dark;
   }
 
   html,

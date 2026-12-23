@@ -27,6 +27,11 @@ export const fr: Strings = {
     localOnly: 'lit vos transcriptions en local, n’écrit rien',
   },
 
+  theme: {
+    label: 'Thème',
+    names: { system: 'Suivre le système', light: 'Clair', dark: 'Sombre' },
+  },
+
   viewer: { label: 'Affichage', rendered: 'Rendu', source: 'Source' },
 
   link: {
