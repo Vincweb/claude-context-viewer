@@ -3,6 +3,7 @@
   "features": [
     "src/cli.ts",
     "src/commands.ts",
+    "src/args.ts",
     "src/client/main.tsx",
     "src/client/App.tsx",
     "src/client/components/ProjectsView.tsx",
@@ -29,6 +30,10 @@
       "name": "CLI commands, HTTP server, page shell",
       "siblings": true,
       "features": ["src/commands.ts", "src/server/server.ts", "src/client/App.tsx"]
+    },
+    {
+      "name": "Command-line grammar",
+      "features": ["src/args.ts"]
     },
     {
       "name": "Page views",
