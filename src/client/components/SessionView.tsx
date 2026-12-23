@@ -6,6 +6,7 @@ import { bytes, tokens, truncate, useWhen } from '../format'
 import { GROUPS } from '../groups'
 import { useT } from '../i18n'
 import { useSession } from '../queries'
+import { useDocumentTitle } from '../title'
 import { serverNames } from '../window'
 import { ApiPanel } from './ApiPanel'
 import { HoldsPanel } from './HoldsPanel'
@@ -90,6 +91,8 @@ export const SessionView = ({ home, slug, id }: { home: string; slug: string; id
   // A compacted session is two answers: what is in context now, and everything it ever loaded.
   // The first is the prompt stack the stats are named for, so it is the one shown first.
   const [scope, setScope] = useState<'current' | 'whole'>('current')
+  const named = data?.session.title ?? data?.session.firstPrompt
+  useDocumentTitle(named ? truncate(named, 60) : null, t.titles.session)
 
   if (isPending) return <Loading what={t.session.loading} />
   if (error) return <Failed error={error} />

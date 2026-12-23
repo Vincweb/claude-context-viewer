@@ -1,6 +1,4 @@
-import { useState } from 'react'
-import ReactMarkdown from 'react-markdown'
-import remarkGfm from 'remark-gfm'
+import { lazy, Suspense, useState } from 'react'
 import { cx } from '../cx'
 import { useT } from '../i18n'
 import { useLinkedFile } from '../queries'
@@ -10,8 +8,11 @@ import { Eyebrow, Failed, Loading, Mono, Muted } from './ui'
 
 const isMarkdown = (path: string) => /\.(md|markdown)$/i.test(path)
 
-/** A URL leaves the machine; anything else is a path on disk and can be followed here. */
-const isExternal = (href: string) => /^(https?:|mailto:|tel:|data:)/i.test(href)
+/**
+ * The Markdown renderer is half the weight of the page and only needed once a file is opened, so
+ * it is fetched then rather than with the first screen.
+ */
+const Markdown = lazy(() => import('./Markdown'))
 
 /** One link followed: which document it was written in, and what it said. */
 type Frame = { from: string; href: string }
@@ -76,42 +77,12 @@ export const FileView = ({
 
       {rendered ? (
         <div className="markdown max-h-[36rem] overflow-auto px-5 py-4">
-          <ReactMarkdown
-            remarkPlugins={[remarkGfm]}
-            components={{
-              a: ({ node, href, children, ...props }) => {
-                if (!href) return <span>{children}</span>
-                if (isExternal(href))
-                  return (
-                    <a {...props} href={href} target="_blank" rel="noreferrer">
-                      {children}
-                    </a>
-                  )
-                // A bare fragment points inside this same file; there is nothing to open.
-                if (href.startsWith('#'))
-                  return <span className="text-muted underline decoration-dotted">{children}</span>
-                return (
-                  <button
-                    type="button"
-                    onClick={() => follow(href)}
-                    title={href}
-                    className="cursor-pointer text-accent underline decoration-dotted underline-offset-2 transition-colors hover:text-clay"
-                  >
-                    {children}
-                  </button>
-                )
-              },
-              // No fetching on open: an image URL in someone's CLAUDE.md is shown, not loaded —
-              // this page promises that nothing leaves the machine.
-              img: ({ alt, src }) => (
-                <span className="font-mono text-[12px] text-muted">
-                  [{alt || 'image'}: {typeof src === 'string' ? src : ''}]
-                </span>
-              ),
-            }}
+          {/* The source stands in while the renderer arrives: it is the same text. */}
+          <Suspense
+            fallback={<pre className="font-mono text-[12px] whitespace-pre-wrap">{text}</pre>}
           >
-            {text}
-          </ReactMarkdown>
+            <Markdown text={text} onFollow={follow} />
+          </Suspense>
         </div>
       ) : (
         <pre className="max-h-[36rem] overflow-auto px-4 py-3 font-mono text-[12px] whitespace-pre-wrap">

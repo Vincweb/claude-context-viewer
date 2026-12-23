@@ -1,7 +1,7 @@
 {
   "name": "claude-context-viewer",
-  "version": "0.6.0",
-  "description": "See what Claude Code actually loads into a session: every injected context layer, per project and per session, plus the health of the auto-memory",
+  "version": "0.7.0",
+  "description": "See what Claude Code actually loads into a session: every injected context layer, per project and per session, the window as the API measured it, and the health of the auto-memory",
   "license": "MIT",
   "author": "Vincent Caudron (https://github.com/Vincweb)",
   "homepage": "https://github.com/Vincweb/claude-context-viewer#readme",

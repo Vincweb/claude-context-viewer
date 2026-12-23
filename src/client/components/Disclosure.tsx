@@ -24,7 +24,9 @@ export const Disclosure = ({
         type="button"
         onClick={() => setOpen(!open)}
         aria-expanded={open}
-        className="flex w-full items-center gap-2 px-3 py-2 text-left transition-colors hover:bg-code-bg"
+        // On the baseline of the first line: a summary can run to several, and the mark belongs to
+        // the one that names the row.
+        className="flex w-full items-baseline gap-2 px-3 py-2 text-left transition-colors hover:bg-code-bg"
       >
         <span
           className={cx(

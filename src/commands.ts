@@ -7,7 +7,7 @@ import { buildFixPrompt } from './client/fixPrompt'
 import { claudeLink, CLAUDE_PROMPT_LIMIT } from './shared/routes'
 import type { MemoryReport, ProjectSummary } from './shared/types'
 import { openUrl } from './server/browser'
-import { findCleanup, findMemoryIssues } from './server/cleanup'
+import { findCleanup, findIndexNearCap, findMemoryIssues, readOnce } from './server/cleanup'
 import { readProjectsGit } from './server/git'
 import { readInventory } from './server/inventory'
 import { INDEX_MAX_LINES } from './server/memory'
@@ -333,15 +333,9 @@ export const doctor = async (options: Options) => {
   const kept = projects.filter((project) => !project.isTransient)
   const git = await readProjectsGit(projects)
   const findings = findCleanup(options.home, projects, git)
-  const memoryIssues = findMemoryIssues(projects, (slug) => readProjectMemory(options.home, slug))
-  const nearCap = kept.flatMap((project) => {
-    if (project.memoryFiles === 0) return []
-    const index = readProjectMemory(options.home, project.slug)?.index
-    if (!index) return []
-    return index.cutBy || index.loadedLines >= INDEX_MAX_LINES * 0.8
-      ? [{ label: project.label, slug: project.slug, lines: index.lines, cut: !!index.cutBy }]
-      : []
-  })
+  const memory = readOnce((slug: string) => readProjectMemory(options.home, slug))
+  const memoryIssues = findMemoryIssues(projects, memory)
+  const nearCap = findIndexNearCap(projects, memory)
   const here = findProject(projects, options.project)
   const inventory = readInventory(options.home, here?.cwd ?? null)
   const descriptions = inventory.items.reduce((sum, item) => sum + item.descriptionChars, 0)

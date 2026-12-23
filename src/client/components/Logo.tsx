@@ -9,7 +9,7 @@ export const Logo = ({ size = 22 }: { size?: number }) => (
     height={size}
     viewBox="0 0 32 32"
     role="img"
-    aria-label="claude-context"
+    aria-label="Claude Context Viewer"
     className="shrink-0"
   >
     <rect width="32" height="32" rx="8" fill="var(--color-clay)" />

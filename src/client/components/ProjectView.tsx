@@ -1,11 +1,13 @@
 import { useState } from 'react'
 import type { MemoryReport, ProjectSummary } from '../../shared/types'
-import { projectsPath } from '../../shared/routes'
+import { projectPath, projectsPath } from '../../shared/routes'
 import { cx } from '../cx'
 import { buildDeletePrompt, deleteContext } from '../deletePrompt'
 import { bytes } from '../format'
 import { useT } from '../i18n'
 import { useProject } from '../queries'
+import { navigate } from '../router'
+import { useDocumentTitle } from '../title'
 import { ExtrasPanel } from './ExtrasPanel'
 import { InstructionsPanel } from './InstructionsPanel'
 import { MemoryPanel } from './MemoryPanel'
@@ -110,14 +112,30 @@ const RemoveDialog = ({
 
 const TABS = ['instructions', 'memory', 'tools', 'sessions', 'files'] as const
 
-export const ProjectView = ({ home, slug }: { home: string; slug: string }) => {
+type Tab = (typeof TABS)[number]
+
+export const ProjectView = ({
+  home,
+  slug,
+  tab: asked,
+}: {
+  home: string
+  slug: string
+  /** The tab the address names. */
+  tab: string
+}) => {
   const t = useT()
   const { data, error, isPending } = useProject(home, slug)
-  const [tab, setTab] = useState<(typeof TABS)[number]>(() => {
-    const asked = new URLSearchParams(window.location.search).get('tab')
-    return TABS.find((name) => name === asked) ?? 'instructions'
-  })
+  // The address holds the tab, so a reload, a bookmark and a link sent to someone open the same
+  // one. It is rewritten in place: the back button still leaves the project.
+  const tab: Tab = TABS.find((name) => name === asked) ?? 'instructions'
+  const setTab = (name: Tab) =>
+    navigate(projectPath(home, slug, name === 'instructions' ? undefined : name), {
+      replace: true,
+      stay: true,
+    })
   const [removing, setRemoving] = useState(false)
+  useDocumentTitle(data?.project?.label, t.titles.project)
 
   if (isPending) return <Loading what={t.project.loading} />
   if (error) return <Failed error={error} />
@@ -158,7 +176,7 @@ export const ProjectView = ({ home, slug }: { home: string; slug: string }) => {
           <Stat value={data.sessions.length} label={t.project.sessionsRecorded} />
           <Stat value={data.memory.files.length} label={t.project.memoryFiles} />
           <Stat
-            value={data.memory.index ? data.memory.index.entries : '—'}
+            value={data.memory.index ? data.memory.index.lines : '—'}
             label={t.project.linesInIndex}
           />
           <Stat
@@ -169,11 +187,13 @@ export const ProjectView = ({ home, slug }: { home: string; slug: string }) => {
       </Rise>
 
       <Rise index={2}>
-        <div className="mb-4 flex flex-wrap gap-1">
+        <div role="tablist" className="mb-4 flex flex-wrap gap-1">
           {TABS.map((name) => (
             <button
               key={name}
               type="button"
+              role="tab"
+              aria-selected={tab === name}
               onClick={() => setTab(name)}
               className={cx(
                 'rounded-lg border px-3 py-1.5 transition-colors',

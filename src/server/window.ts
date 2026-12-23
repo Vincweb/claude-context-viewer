@@ -261,3 +261,43 @@ const readerFor = (file: string) => {
 
 /** A transcript's measured window in a few figures, without parsing the transcript. */
 export const readWindowSummary = (file: string) => readerFor(file)?.summary() ?? null
+
+/** How far into a transcript the first reply is looked for: past any first prompt, images apart. */
+const HEAD = 4 * 1024 * 1024
+
+/**
+ * What each transcript held at its first request, and how long the file was when that was looked
+ * for. The first request is written once and never again, so an answer is kept for good; a
+ * transcript nobody has answered yet is looked at again only once it has grown.
+ */
+const starts = new Map<string, { size: number; start: number | null }>()
+
+/**
+ * The window at a session's first request: the whole starting stack and the first prompt, before
+ * any reply. Read from the head of the transcript alone, so it can be asked of every project.
+ */
+export const readWindowStart = (file: string) => {
+  const known = starts.get(file)
+  if (known && known.start !== null) return known.start
+  let handle: number
+  try {
+    handle = fs.openSync(file, 'r')
+  } catch {
+    return null
+  }
+  try {
+    const { size } = fs.fstatSync(handle)
+    if (known?.size === size) return null
+    const buffer = Buffer.alloc(Math.min(HEAD, size))
+    const read = fs.readSync(handle, buffer, 0, buffer.length, 0)
+    const reader = new WindowReader()
+    feedLines(reader, buffer.subarray(0, read))
+    const start = reader.summary()?.start ?? null
+    starts.set(file, { size, start })
+    return start
+  } catch {
+    return null
+  } finally {
+    fs.closeSync(handle)
+  }
+}

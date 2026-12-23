@@ -7,6 +7,8 @@ export type Route = {
   home: string
   slug: string
   id: string
+  /** Which tab of a project is open; empty for the first. */
+  tab: string
 }
 
 const parse = (): Route => {
@@ -27,6 +29,7 @@ const parse = (): Route => {
     home: url.searchParams.get('home') ?? '',
     slug: url.searchParams.get('slug') ?? '',
     id: url.searchParams.get('id') ?? '',
+    tab: url.searchParams.get('tab') ?? '',
   }
 }
 
@@ -54,9 +57,17 @@ const subscribe = (listener: () => void) => {
 
 export const useRoute = () => useSyncExternalStore(subscribe, () => route)
 
-export const navigate = (to: string, { replace = false }: { replace?: boolean } = {}) => {
+/**
+ * `replace` rewrites the current entry rather than adding one, and `stay` keeps the scroll where
+ * it is: together, what a tab needs — the address follows the click, the back button still leaves
+ * the page, and the page does not jump.
+ */
+export const navigate = (
+  to: string,
+  { replace = false, stay = false }: { replace?: boolean; stay?: boolean } = {},
+) => {
   if (replace) window.history.replaceState(null, '', to)
   else window.history.pushState(null, '', to)
-  window.scrollTo({ top: 0 })
+  if (!stay) window.scrollTo({ top: 0 })
   publish()
 }

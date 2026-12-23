@@ -413,6 +413,8 @@ test('a session carries its window as the API measured it, and what started it',
     })
     // A list that did not ask for the measure does not pay for it.
     assert.equal(readSessions(home, CHECKOUT)?.find((session) => session.id === id)?.window, null)
+    // The newest session of the project: its first request is what the list of projects shows.
+    assert.equal(scanProjects(home).find((project) => project.slug === CHECKOUT)?.start, 1200)
 
     const session = readSession(home, CHECKOUT, id)
     assert.deepEqual(session?.session.window, listed?.window)
