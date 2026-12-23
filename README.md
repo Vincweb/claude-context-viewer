@@ -76,6 +76,9 @@ picked in the page.
 It never writes. Every repair it suggests is a prompt, to copy into Claude Code or to open in a new
 session of the desktop app.
 
+It follows the system's light or dark theme. The switch at the foot of the page forces one or the
+other, next to the one for the language (English or French).
+
 - **Welcome.** Pick a Claude folder, and three short lessons with diagrams: how the starting stack
   is assembled, how a conversation fills the window until it is compacted, and what a token is.
 - **Projects.** Opens on what needs a look: folders to tidy, memories that do not add up, indexes
