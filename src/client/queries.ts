@@ -31,11 +31,11 @@ export const useProjects = (home: string, { enabled = true } = {}) =>
     enabled,
   })
 
-export const useProject = (home: string, slug: string) =>
+export const useProject = (home: string, slug: string, enabled = true) =>
   useQuery({
     queryKey: ['project', home, slug],
     queryFn: () => fetchProject(home, slug),
-    enabled: !!slug,
+    enabled: enabled && !!slug,
   })
 
 /** The disk walk behind this is the expensive one, so it only runs when the tab is opened. */

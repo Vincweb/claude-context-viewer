@@ -377,14 +377,16 @@ export const fr: Strings = {
     sessionsWhat:
       'Une exécution de Claude Code dans ce répertoire, enregistrée dans un seul fichier nommé par son identifiant. Il contient tout ce qui a été dit et tout ce qui a été injecté : les couches du prompt, les fichiers lus, les résultats d’outils. Ouvrez-en une pour voir ces couches pesées.',
     sessionsSpan:
-      'Une session n’est pas une journée de travail. La reprendre écrit à la suite du même fichier, donc elle peut s’étaler sur plusieurs jours, passer d’une branche git à une autre et traverser une mise à jour du CLI en chemin. La branche et la version ci-dessous sont celles de son début.',
+      'Une session n’est pas une journée de travail. La reprendre écrit à la suite du même fichier, donc elle peut s’étaler sur plusieurs jours, passer d’une branche git à une autre et traverser une mise à jour du CLI en chemin. La branche ci-dessous est celle de son début ; la fenêtre est celle que l’API a mesurée à sa dernière requête.',
     columns: {
       session: 'Session',
-      branch: 'Branche',
-      cli: 'CLI',
+      window: 'Fenêtre, mesurée',
+      compacted: 'Compactée',
+      model: 'Modèle',
       size: 'Taille',
       lastActive: 'Dernière activité',
     },
+    peak: (tokens: string) => `pic ${tokens}`,
   },
 
   cleanup: {
@@ -811,29 +813,127 @@ export const fr: Strings = {
     statLayers: 'couches distinctes',
     statMessages: 'prompts / réponses',
     lowerBound:
-      'Une borne basse : la transcription enregistre ces couches, schémas des outils compris, mais pas l’habillage que Claude Code met autour de chacune. Les comptes sont des caractères divisés par quatre. Une partie de la pile arrive en cours de session — un CLAUDE.md imbriqué se charge la première fois que Claude touche un fichier en dessous.',
+      'Pesé, pas mesuré : la transcription enregistre ces couches, schémas des outils compris, mais pas l’habillage que Claude Code met autour de chacune, et les comptes sont des caractères divisés par quatre. Ils servent à comparer les couches entre elles ; la mesure au-dessus dit ce que la fenêtre contenait vraiment. Une partie de la pile arrive en cours de session — un CLAUDE.md imbriqué se charge la première fois que Claude touche un fichier en dessous.',
     scope: 'Quelles couches compter',
     scopes: { current: 'En contexte maintenant', whole: 'Toute la session' },
-    compacted: (
-      count: number,
-      trigger: string | null,
-      before: string | null,
-      after: string | null,
-    ) =>
-      [
-        `Compactée ${count === 1 ? 'une fois' : `${count} fois`}`,
-        trigger === 'auto'
-          ? ' — la dernière automatiquement'
-          : trigger === 'manual'
-            ? ' — la dernière à la main'
-            : '',
-        before && after ? `, de ${before} à ${after} tokens mesurés par l’API` : '',
-        '. Toute la pile a été réinjectée à partir de là.',
-      ].join(''),
+    compacted: (count: number) =>
+      `Compactée ${count === 1 ? 'une fois' : `${count} fois`} : la conversation a été remplacée par un résumé et toute la pile réinjectée. La courbe au-dessus montre chacune.`,
     memoryFrom: 'Mémoire lue depuis ',
     worktreeShared: ' — un worktree, donc ce dossier est partagé avec son dépôt d’origine.',
     sessionId: (id: string) => `session ${id}`,
     allSessions: '← toutes les sessions de ce projet',
+    stackTitle: 'La pile injectée',
+    badges: {
+      coordinator: 'lancée par un coordinateur',
+      scheduled: 'tâche planifiée',
+      subagents: (count: number) => (count === 1 ? '1 sous-agent' : `${count} sous-agents`),
+      subagentsHint:
+        'Chacun a eu sa propre fenêtre de contexte. Seul son rapport final est revenu dans cette session : rien de ce qu’il a lu n’est dans les chiffres ici.',
+      entrypoints: {
+        cli: 'terminal',
+        'claude-desktop': 'application de bureau',
+        'claude-vscode': 'VS Code',
+        headless: 'sans interface',
+      },
+    },
+    window: {
+      title: 'La fenêtre, mesurée par l’API',
+      hint: 'Chaque réponse revient avec les tokens que sa requête a envoyés : l’entrée nouvelle, plus ce qui a été écrit dans le cache et ce qui en a été relu. C’est toute la fenêtre à cet instant, comptée par l’API et non pesée ici. Les sous-agents et les appels au conseiller remplissent leurs propres fenêtres et sont laissés de côté.',
+      none: 'Aucune réponse de cette transcription ne porte son usage : rien ici n’est mesuré. La pile ci-dessous est pesée en caractères.',
+      now: 'dans la fenêtre à la dernière requête',
+      cached: (percent: number) => `dont ${percent} % relus depuis le cache`,
+      peak: 'au plus plein',
+      start: 'à la première requête',
+      startHint: 'Toute la pile et le premier prompt, avant la moindre réponse.',
+      requests: 'requêtes',
+      output: 'écrits en réponse',
+      compactions: (count: number) => (count === 1 ? 'compaction' : 'compactions'),
+      models: 'Servie par',
+      chart: (requests: number, now: string, peak: string) =>
+        `La fenêtre de contexte sur ${requests} requêtes : ${now} tokens à la dernière, ${peak} au plus plein.`,
+      chartHelp: 'Les flèches gauche et droite parcourent les requêtes.',
+      request: (n: number) => `requête ${n}`,
+      tokens: 'tokens',
+      afterCompaction: 'première requête après une compaction',
+      axis: (requests: number) =>
+        requests === 1 ? 'une requête' : `${requests} requêtes, dans l’ordre de leur envoi`,
+      compaction: 'compaction',
+      table: 'Les compactions, une par une',
+      cols: {
+        when: 'Quand',
+        trigger: 'Pourquoi',
+        before: 'Dernière requête avant',
+        after: 'Première après',
+      },
+      triggers: { auto: 'la fenêtre était pleine', manual: 'demandée à la main' },
+      stopped: 'aucune depuis',
+    },
+    holds: {
+      title: 'Ce qu’elle contient maintenant',
+      hint: 'De haut en bas, dans l’ordre où le modèle la lit. Chaque partie est pesée en caractères divisés par quatre. Seul le total est mesuré : les parties se comparent entre elles et ne s’additionnent pas pour le retrouver.',
+      parts: {
+        stack: 'La pile injectée',
+        summary: 'Résumé de compaction',
+        prompts: 'Ce qui a été tapé',
+        replies: 'Réponses de Claude',
+        calls: 'Appels d’outils',
+        results: 'Résultats d’outils',
+      },
+      partHints: {
+        stack:
+          'Prompt système, outils, instructions, mémoire : le détail couche par couche plus bas.',
+        summary: 'Ce qui tient lieu de tout ce qui s’est dit avant la dernière compaction.',
+        prompts: 'Les prompts, et les notices que le client envoie comme tours utilisateur.',
+        replies: 'Le texte écrit par Claude, et sa réflexion quand la transcription la garde.',
+        calls:
+          'Ce que Claude a envoyé à ses outils : une commande, un fichier à écrire, une recherche.',
+        results:
+          'Ce que les outils ont renvoyé. Sur une longue session, l’essentiel de la fenêtre.',
+      },
+      stackMeasured: (tokens: string) =>
+        `Pour l’échelle : l’API a mesuré ${tokens} à la première requête, quand la fenêtre contenait cette pile et le premier prompt.`,
+      compactedSince:
+        'Compactée depuis la dernière requête : rien n’a encore mesuré cette fenêtre.',
+      unweighed: 'Non pesé',
+      unweighedHint: (sealed: number, images: number) =>
+        [
+          'Ce que la mesure contient au-delà des parties ci-dessus :',
+          sealed > 0
+            ? ` ${sealed} ${sealed === 1 ? 'bloc de réflexion que la transcription garde scellé' : 'blocs de réflexion que la transcription garde scellés'},`
+            : '',
+          images > 0 ? ` ${images} ${images === 1 ? 'image' : 'images'},` : '',
+          ' et l’écart de la pesée elle-même : des caractères divisés par quatre sous-estiment les schémas d’outils et tout ce qui n’est pas de l’anglais courant.',
+        ].join(''),
+      measured: (tokens: string) => `${tokens} tokens mesurés à la dernière requête`,
+      times: (count: number) => `×${count}`,
+      heaviest: 'Les résultats d’outils les plus lourds',
+      heaviestHint:
+        'Encore dans la fenêtre, et relus à chaque requête jusqu’à ce qu’une compaction les retire.',
+      byTool: 'Par outil',
+      single: 'Un par un',
+    },
+    search: {
+      label: 'Chercher dans le texte chargé',
+      placeholder: 'Chercher dans le texte chargé…',
+      found: (blocks: number, layers: number) =>
+        `${blocks} ${blocks === 1 ? 'bloc' : 'blocs'} dans ${layers} ${layers === 1 ? 'couche' : 'couches'}`,
+      none: 'Rien de ce que cette session a chargé ne contient cela.',
+      hits: (count: number) => `×${count}`,
+      clear: 'Effacer',
+    },
+    blocksIn: (count: number) => (count === 1 ? '1 outil' : `${count} outils`),
+    diff: {
+      title: 'Comparée à la session précédente',
+      hint: 'La pile injectée seulement : ce que le travail a chargé diffère entre deux sessions quelles qu’elles soient.',
+      loading: 'Lecture de la session précédente…',
+      same: 'La même pile injectée que la session précédente de ce projet.',
+      first: 'C’est la plus ancienne session de ce projet : rien à quoi la comparer.',
+      previous: 'la session précédente',
+      added: 'ajouté',
+      removed: 'retiré',
+      resized: 'modifié',
+      total: (delta: string) => `${delta} tokens sur la pile`,
+    },
     layers: {
       prompt_snapshot: 'System prompt',
       output_style_instructions: 'Style de sortie',
@@ -864,6 +964,7 @@ export const fr: Strings = {
       remote_session_change: 'Attribution des commits et PR',
       credential_org: 'Organisation',
       thinking_stripped: 'Réflexion retirée',
+      critical_system_reminder: 'Rappel critique',
       file: 'Fichiers lus',
       edited_text_file: 'Fichiers modifiés',
       directory: 'Listes de dossiers',
@@ -871,6 +972,7 @@ export const fr: Strings = {
       invoked_skills: 'Skills invoqués',
       todo_reminder: 'Rappel de todo',
       task_reminder: 'Rappel de tâche',
+      task_status: 'État des tâches de fond',
       queued_command: 'Prompts en attente',
       compact_file_reference: 'Résultats d’outils compactés',
       plan_mode: 'Mode plan',

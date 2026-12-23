@@ -1,3 +1,7 @@
+import type { MeasuredWindow, SessionSummary, WindowHolds } from './session'
+
+export type * from './session'
+
 /** One Claude Code folder the picker can offer. */
 export type HomeCandidate = {
   path: string
@@ -124,18 +128,6 @@ export type ProjectsPayload = {
   projects: ProjectSummary[]
 }
 
-export type SessionSummary = {
-  id: string
-  startedAt: string | null
-  lastActive: string | null
-  bytes: number
-  gitBranch: string | null
-  cliVersion: string | null
-  /** The first thing typed, so a session is recognisable without opening it. */
-  firstPrompt: string | null
-  title: string | null
-}
-
 /**
  * Something that does not add up in a memory folder: a link or an index entry that leads nowhere,
  * or a file whose frontmatter is shaped in a way that stops it being recalled or linked to.
@@ -225,6 +217,8 @@ export type LayerBlock = {
    * on the title alone would count that file twice.
    */
   key: string
+  /** What it is weighed with, when a layer is easier to read in groups: a tool's MCP server. */
+  group?: string
 }
 
 /** Which part of the prompt a layer belongs to, so the page can group them. */
@@ -309,6 +303,9 @@ export type SessionPayload = {
   /** Messages are counted but not shown: this page is about what is injected, not what was said. */
   messages: { user: number; assistant: number }
   api: ApiRequests | null
+  /** Null for a session that never got a reply, or from a version that recorded no usage. */
+  window: MeasuredWindow | null
+  holds: WindowHolds
 }
 
 /** One file that can put instructions into a session. */

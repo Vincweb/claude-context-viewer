@@ -200,7 +200,7 @@ export const serveContextViewer = ({
         }
 
         if (url.pathname === '/api/project') {
-          const sessions = readSessions(home, slug)
+          const sessions = readSessions(home, slug, true)
           const memory = readProjectMemory(home, slug)
           if (!sessions || !memory) {
             json(response, { error: `no project folder named ${slug}` }, 404)

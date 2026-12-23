@@ -355,3 +355,71 @@ test('a session is called by the title at the end of its transcript, past any en
     fs.rmSync(file)
   }
 })
+
+test('a session carries its window as the API measured it, and what started it', () => {
+  const id = '00000000-0000-4000-8000-00000000000c'
+  const dir = path.join(home, 'projects', CHECKOUT)
+  const file = path.join(dir, `${id}.jsonl`)
+  const at = '2026-02-05T00:00:00.000Z'
+  const reply = (message: string, input: number, content: unknown[]) =>
+    record({
+      type: 'assistant',
+      timestamp: at,
+      message: {
+        id: message,
+        model: 'model-a',
+        content,
+        usage: { input_tokens: input, cache_read_input_tokens: 1000, output_tokens: 10 },
+      },
+    })
+  fs.writeFileSync(
+    file,
+    record({
+      type: 'user',
+      cwd: '/Users/me/app',
+      entrypoint: 'cli',
+      timestamp: at,
+      message: {
+        role: 'user',
+        content: '<scheduled-task name="weekly-report" file="/x/SKILL.md">\nRun the report.',
+      },
+    }) +
+      reply('m1', 200, [
+        { type: 'tool_use', id: 't1', name: 'Read', input: { file_path: 'a.ts' } },
+      ]) +
+      record({
+        type: 'user',
+        timestamp: at,
+        message: { content: [{ type: 'tool_result', tool_use_id: 't1', content: 'x'.repeat(80) }] },
+      }) +
+      reply('m2', 500, [{ type: 'text', text: 'Done.' }]),
+  )
+  fs.mkdirSync(path.join(dir, id, 'subagents'), { recursive: true })
+  fs.writeFileSync(path.join(dir, id, 'subagents', 'agent-a1.jsonl'), '')
+  fs.writeFileSync(path.join(dir, id, 'subagents', 'agent-a1.meta.json'), '{}')
+  try {
+    const listed = readSessions(home, CHECKOUT, true)?.find((session) => session.id === id)
+    assert.equal(listed?.origin, 'scheduled')
+    assert.equal(listed?.firstPrompt, 'weekly-report')
+    assert.equal(listed?.entrypoint, 'cli')
+    assert.equal(listed?.subagents, 1)
+    assert.deepEqual(listed?.window, {
+      requests: 2,
+      now: 1500,
+      peak: 1500,
+      start: 1200,
+      compactions: 0,
+      model: 'model-a',
+    })
+    // A list that did not ask for the measure does not pay for it.
+    assert.equal(readSessions(home, CHECKOUT)?.find((session) => session.id === id)?.window, null)
+
+    const session = readSession(home, CHECKOUT, id)
+    assert.deepEqual(session?.session.window, listed?.window)
+    assert.equal(session?.window?.output, 20)
+    assert.deepEqual(session?.holds.tools, [{ name: 'Read', count: 1, chars: 80 }])
+  } finally {
+    fs.rmSync(file)
+    fs.rmSync(path.join(dir, id), { recursive: true })
+  }
+})

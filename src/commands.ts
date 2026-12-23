@@ -1,49 +1,24 @@
 import { spawn, spawnSync } from 'child_process'
 import fs from 'fs'
 import path from 'path'
+import type { Options } from './args'
 import { en } from './client/i18n/en'
 import { buildFixPrompt } from './client/fixPrompt'
 import { claudeLink, CLAUDE_PROMPT_LIMIT } from './shared/routes'
-import type { MemoryReport, ProjectSummary, SessionPayload } from './shared/types'
+import type { MemoryReport, ProjectSummary } from './shared/types'
 import { openUrl } from './server/browser'
 import { findCleanup, findMemoryIssues } from './server/cleanup'
 import { readProjectsGit } from './server/git'
 import { readInventory } from './server/inventory'
 import { INDEX_MAX_LINES } from './server/memory'
-import {
-  readInstructions,
-  readProjectMemory,
-  readSession,
-  readSessions,
-  scanProjects,
-} from './server/scan'
+import { readInstructions, readProjectMemory, scanProjects } from './server/scan'
+import { fail, finding, kTokens, out, pad, paint, printJson } from './term'
 
 /**
  * The subcommands: the page's findings on the terminal, for a script, a hook or a quick look. Like
  * the page they only read. The prompts they print or hand to Claude Code are where changes happen,
  * in a session the person watches.
  */
-
-export type Options = {
-  home: string
-  args: string[]
-  json: boolean
-  flags: Set<string>
-  project: string | undefined
-}
-
-const out = (line = '') => process.stdout.write(`${line}\n`)
-const fail = (message: string) => {
-  process.stderr.write(`✗ ${message}\n`)
-  return 2
-}
-const printJson = (value: unknown) => out(JSON.stringify(value, null, 2))
-const kTokens = (chars: number) => {
-  const tokens = Math.round(chars / 4)
-  return tokens >= 1000 ? `${(tokens / 1000).toFixed(1)}k` : String(tokens)
-}
-const pad = (value: string, width: number) =>
-  value.length >= width ? value : value + ' '.repeat(width - value.length)
 
 /**
  * The project a command is about: a directory (the current one by default, or any folder inside
@@ -69,7 +44,7 @@ export const findProject = (projects: ProjectSummary[], wanted: string | undefin
   return byLabel.length === 1 ? byLabel[0] : null
 }
 
-const projectOrFail = (options: Options) => {
+export const projectOrFail = (options: Options) => {
   const project = findProject(scanProjects(options.home), options.project)
   if (!project)
     fail(
@@ -285,89 +260,6 @@ export const fix = async (options: Options) => {
   return deliver(options, buildFixPrompt(report, en), workingDir(project, report))
 }
 
-// ── context ────────────────────────────────────────────────────────────────────────────────────
-
-const GROUP_ORDER = ['system', 'instructions', 'capabilities', 'session', 'runtime'] as const
-
-/** Every session whose id starts with `wanted`, across all projects: an id is unique among them. */
-const sessionsStarting = (home: string, projects: ProjectSummary[], wanted: string) =>
-  projects.flatMap((project) => {
-    let names: string[]
-    try {
-      names = fs.readdirSync(path.join(home, 'projects', project.slug))
-    } catch {
-      return []
-    }
-    return names
-      .filter((name) => name.endsWith('.jsonl') && name.startsWith(wanted))
-      .map((name) => ({ slug: project.slug, id: name.slice(0, -'.jsonl'.length) }))
-  })
-
-/** The session `context` is asked about: the one an id or its start names, else the newest. */
-const sessionFor = (options: Options): SessionPayload | number => {
-  const projects = scanProjects(options.home)
-  const wanted = options.args[0]
-  if (wanted) {
-    const hits = sessionsStarting(options.home, projects, wanted)
-    if (hits.length > 1)
-      return fail(
-        `${wanted} is the start of ${hits.length} sessions — give more of the id: ${hits
-          .slice(0, 4)
-          .map((hit) => hit.id.slice(0, wanted.length + 6))
-          .join(', ')}`,
-      )
-    const [hit] = hits
-    const payload = hit ? readSession(options.home, hit.slug, hit.id) : null
-    return (
-      payload ?? fail(`no session ${wanted} — a session is named by its id, or the start of it`)
-    )
-  }
-  const project = projectOrFail(options)
-  if (!project) return 2
-  const newest = readSessions(options.home, project.slug)?.[0]
-  if (!newest) return fail(`${project.label} has no session`)
-  return (
-    readSession(options.home, project.slug, newest.id) ??
-    fail(`could not read session ${newest.id}`)
-  )
-}
-
-export const context = (options: Options) => {
-  const payload = sessionFor(options)
-  if (typeof payload === 'number') return payload
-  if (options.json) {
-    printJson(payload)
-    return 0
-  }
-  const s = payload.session
-  out(`${s.title ?? s.firstPrompt?.split('\n')[0]?.slice(0, 80) ?? s.id}`)
-  out(`${payload.cwd ?? payload.slug} · ${s.id} · ${s.cliVersion ?? '?'}`)
-  out()
-  const fold = payload.current ?? { layers: payload.layers, chars: payload.chars }
-  if (payload.current)
-    out(`In context now (since the last of ${payload.compactions.length} compactions):`)
-  for (const group of GROUP_ORDER) {
-    const layers = fold.layers.filter((layer) => layer.group === group)
-    if (layers.length === 0) continue
-    const chars = layers.reduce((sum, layer) => sum + layer.chars, 0)
-    out(`${pad(group, 14)} ≈${kTokens(chars)}`)
-    for (const layer of [...layers].sort((a, b) => b.chars - a.chars))
-      out(
-        `  ${pad(layer.label, 40)} ≈${kTokens(layer.chars)}${layer.occurrences > 1 ? ` ×${layer.occurrences}` : ''}`,
-      )
-  }
-  out(`${pad('total', 14)} ≈${kTokens(fold.chars)}`)
-  if (payload.api?.latest) {
-    const system = payload.api.latest.system.reduce((sum, block) => sum + block.chars, 0)
-    const tools = payload.api.latest.tools.reduce((sum, tool) => sum + tool.chars, 0)
-    out()
-    out(
-      `Last request: ${payload.api.last?.model ?? '?'}, system prompt ≈${kTokens(system)}, ${payload.api.latest.tools.length} tools ≈${kTokens(tools)}`,
-    )
-  }
-  return 0
-}
-
 // ── why ────────────────────────────────────────────────────────────────────────────────────────
 
 export const why = (options: Options) => {
@@ -447,7 +339,7 @@ export const doctor = async (options: Options) => {
     const index = readProjectMemory(options.home, project.slug)?.index
     if (!index) return []
     return index.cutBy || index.loadedLines >= INDEX_MAX_LINES * 0.8
-      ? [{ label: project.label, lines: index.lines, cut: !!index.cutBy }]
+      ? [{ label: project.label, slug: project.slug, lines: index.lines, cut: !!index.cutBy }]
       : []
   })
   const here = findProject(projects, options.project)
@@ -460,7 +352,7 @@ export const doctor = async (options: Options) => {
     sessions: kept.reduce((sum, project) => sum + project.sessions, 0),
     cleanup: findings.length,
     memory: memoryIssues.map((entry) => ({ project: entry.label, problems: entry.total })),
-    indexNearCap: nearCap,
+    indexNearCap: nearCap.map(({ label, lines, cut }) => ({ label, lines, cut })),
     inventory: {
       project: here?.label ?? null,
       items: inventory.items.length,
@@ -469,28 +361,29 @@ export const doctor = async (options: Options) => {
   }
   if (options.json) printJson(report)
   else {
-    const mark = (ok: boolean) => (ok ? '✓' : '!')
-    out(`${options.home}`)
+    out(paint('bold', options.home))
     out(`  ${report.projects} projects, ${report.sessions} sessions`)
-    out(
-      `${mark(findings.length === 0)} cleanup: ${findings.length ? `${findings.length} to tidy — claude-context-viewer cleanup` : 'nothing to tidy'}`,
+    out()
+    finding(
+      'cleanup',
+      findings.length ? `${findings.length} to tidy` : 'nothing to tidy',
+      findings.length ? 'claude-context-viewer cleanup' : null,
     )
-    out(
-      `${mark(memoryIssues.length === 0)} memory: ${
-        memoryIssues.length
-          ? memoryIssues.map((entry) => `${entry.label} ${entry.total}`).join(', ') +
-            ' — claude-context-viewer memory <project>'
-          : 'every folder adds up'
-      }`,
+    finding(
+      'memory',
+      memoryIssues.length
+        ? memoryIssues.map((entry) => `${entry.label} ${entry.total}`).join(', ')
+        : 'every folder adds up',
+      memoryIssues[0] ? `claude-context-viewer memory ${memoryIssues[0].slug}` : null,
     )
-    out(
-      `${mark(nearCap.length === 0)} MEMORY.md size: ${
-        nearCap.length
-          ? nearCap
-              .map((entry) => `${entry.label} ${entry.lines} lines${entry.cut ? ' (cut)' : ''}`)
-              .join(', ')
-          : `every index well under ${INDEX_MAX_LINES} lines`
-      }`,
+    finding(
+      'MEMORY.md size',
+      nearCap.length
+        ? nearCap
+            .map((entry) => `${entry.label} ${entry.lines} lines${entry.cut ? ' (cut)' : ''}`)
+            .join(', ')
+        : `every index well under ${INDEX_MAX_LINES} lines`,
+      nearCap[0] ? `claude-context-viewer memory ${nearCap[0].slug}` : null,
     )
     out(
       `  skills and agents${here ? ` for ${here.label}` : ''}: ${inventory.items.length}, descriptions ≈${kTokens(descriptions)} in every session`,

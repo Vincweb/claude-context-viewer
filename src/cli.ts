@@ -3,7 +3,8 @@ import fs from 'fs'
 import path from 'path'
 import { fileURLToPath } from 'url'
 import { commandHelp, parseArgs, usage, type CommandName, type Parsed } from './args'
-import { audit, cleanup, context, doctor, fix, memory, promote, why } from './commands'
+import { audit, cleanup, doctor, fix, memory, promote, why } from './commands'
+import { context, sessions } from './sessions'
 import { defaultHome, resolveHome } from './server/paths'
 import { serveContextViewer } from './server/server'
 
@@ -21,9 +22,9 @@ const readVersion = () => {
     : '0.0.0'
 }
 
-const RUNNERS = { cleanup, memory, audit, promote, fix, context, why, doctor } as const
+const RUNNERS = { cleanup, memory, audit, promote, fix, sessions, context, why, doctor } as const
 
-const TAKES_PROJECT: CommandName[] = ['memory', 'audit', 'promote', 'fix']
+const TAKES_PROJECT: CommandName[] = ['memory', 'audit', 'promote', 'fix', 'sessions']
 
 const runCommand = async (name: CommandName, parsed: Parsed) => {
   const home = resolveHome(parsed.values.get('--home') ?? null)
