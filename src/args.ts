@@ -316,8 +316,9 @@ export const usage = ({ bin, home, port, host }: HelpContext) => {
     '  program under a shorter name.',
     '',
     'Options',
-    ...[HOME, ...SERVE, HELP, VERSION].map((flag) =>
-      flagLine({ ...flag, help: `${flag.help}${defaults[flag.name] ?? ''}` }),
+    // `--home` is a command's option: the page offers every Claude folder it finds instead.
+    ...[{ ...HOME, help: 'the Claude folder a command reads' }, ...SERVE, HELP, VERSION].map(
+      (flag) => flagLine({ ...flag, help: `${flag.help}${defaults[flag.name] ?? ''}` }),
     ),
     '',
     `The page opens on a picker offering ${home} and any other Claude`,

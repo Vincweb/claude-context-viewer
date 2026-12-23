@@ -100,6 +100,39 @@ compared with the one the project's previous session was given: what was added, 
 Recent Claude Code versions also record each request's shape; when they did, the exact system
 blocks and tool list of the last request are shown, with its model and effort.
 
+## On the terminal
+
+Every command reads the folder the page reads and prints what the matching page shows. It runs as
+`claude-context-viewer <command>` or under the shorter `ccv`. `ccv <command> --help` and
+`ccv help <command>` print one command's options.
+
+| Command              | What it prints                                                                                                                                                                                                                                                                                             |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `doctor`             | A one-screen check-up: projects and sessions, what could be tidied, memory that does not add up, `MEMORY.md` files cut by their cap or close to it, and what the skill and agent descriptions cost every session. `--project` picks whose skills and agents are weighed.                                   |
+| `cleanup`            | What the cleanup page finds, grouped by why. `--prompt` prints the prompt that tidies it, to paste into Claude Code.                                                                                                                                                                                       |
+| `memory [project]`   | What does not add up in a project's memory. Outside a project, or with `--all`, a count for every project. `--prompt` prints the fix prompt.                                                                                                                                                               |
+| `fix [project]`      | Runs the memory fix prompt in a Claude Code session you drive. `--prompt` prints it instead. `--open` opens it in the Claude app, which a link can do for a prompt of up to 14,000 characters; a longer one goes through the terminal.                                                                     |
+| `audit [project]`    | Asks Claude to audit the memory for contradictions, stale facts, duplicates and memories that no longer serve, in a terminal session you drive. `--run` prints a report instead, from a `claude -p` run given only tools that read (files, search, git history). `--open` and `--prompt` as for `fix`.     |
+| `promote [project]`  | Asks Claude which memories belong in the repository instead: lasting project rules to `CLAUDE.md` or `.claude/rules/`, useful knowledge to the docs, and what stays in memory (personal preferences, one-off cases). It proposes the moves and changes nothing until you approve. Same options as `audit`. |
+| `sessions [project]` | A project's sessions, newest first, each with the window the API measured: at its last request, at its fullest, and how many times it was compacted. The start of an id from this list is enough for `context`.                                                                                            |
+| `context [session]`  | One session: the window the API measured, request after request, what it holds now, then the weight of each layer, grouped as in the page. Without a session, the newest of the current project, or of the one `--project` names.                                                                          |
+| `why <file>`         | Whether a `CLAUDE.md`, a rule or a memory file is loaded, when, and for which projects. `--project` names the project to look at first.                                                                                                                                                                    |
+
+A project is a directory (the current one by default, or any folder inside it), a folder name under
+`projects/`, or a project's name. A session is its id or the start of it. `--home` reads another
+Claude folder than the default, and `--json` gives machine-readable output on every command that
+reports: `doctor`, `cleanup`, `memory`, `sessions`, `context` and `why`. A mistyped command or
+option is refused, with the nearest one suggested.
+
+In a terminal the output is coloured and drawn, with bars and a curve. Piped, with `NO_COLOR` set
+or as `--json`, it is plain; `FORCE_COLOR` turns the colours back on. The terminal output and the
+prompts are in English; only the page offers French.
+
+`doctor`, `cleanup` and `memory` exit 1 when they find something and 0 when they do not, so they
+fit a hook or a scheduled check. `why` reads like `grep`: 0 when at least one project loads the
+file, 1 when none does. A command line that cannot be run as typed (an unknown command or option,
+a project or a session that cannot be found) exits 2.
+
 ## Where the data comes from
 
 `~/.claude/projects/<slug>/<session>.jsonl`. Each session's `attachment` records are the layers,
@@ -129,6 +162,10 @@ the folder cannot be watched at all, rather than reading as current while the pa
 keeping up. Then the list moves rather than jumping: a folder that has just been worked in travels
 up to where it now belongs, the rows it displaced follow in a wave, and a folder seen for the first
 time fades in. All of it is skipped under `prefers-reduced-motion`.
+
+The summary above the project list follows at a slower pace, once a minute at most: finding what
+to tidy asks git about every worktree, and a folder a session is writing to changes every few
+seconds.
 
 ## Checks and releases
 

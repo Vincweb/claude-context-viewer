@@ -113,8 +113,8 @@ index line pointing at a file that is gone, a frontmatter that stops a file work
 write the prompts: **Fix these** repairs the shape, **Audit** asks Claude for contradictions, stale
 facts and duplicates, **Promote** sorts what belongs in `CLAUDE.md`, a rule or the docs instead.
 
-What each page shows in full, and where the data comes from, is in
-[docs/reference.md](docs/reference.md).
+What each page shows in full, and where the data comes from, is in the
+[reference](https://github.com/Vincweb/claude-context-viewer/blob/main/docs/reference.md).
 
 ## On the terminal
 
@@ -137,7 +137,8 @@ machine-readable output, `--home` for another Claude folder, `--prompt` to print
 of running it, `--run` for a report from a read-only `claude -p` run, `--open` to open the prompt
 in the Claude app. A project is a directory (the current one by default), a folder name under
 `projects/`, or a project's name; a session is its id or the start of it. The terminal output and
-the prompts are in English; only the page offers French.
+the prompts are in English; only the page offers French. Each command in full is in the
+[reference](https://github.com/Vincweb/claude-context-viewer/blob/main/docs/reference.md#on-the-terminal).
 
 `doctor`, `cleanup` and `memory` exit 1 when they find something and 0 when they do not, so they
 fit a hook or a scheduled check. `why` reads like `grep`: 0 when at least one project loads the
@@ -161,8 +162,8 @@ not add up to the measure.
   own transcript.
 
 Nothing is written. The server binds `127.0.0.1`, refuses cross-site requests, and answers only to
-`localhost`, an IP address or the name given to `--host`. Transcripts hold whatever was said and
-pasted into a session.
+`localhost`, an IP address or the name given to `--host`, so a page that rebinds its own domain to
+`127.0.0.1` cannot read it either. Transcripts hold whatever was said and pasted into a session.
 
 ## Development
 
